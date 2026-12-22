@@ -1,0 +1,12 @@
+# 任务板
+
+目标：桌面 personal 已交付的本地曲库 Wave 1/2 与网易云式 UI 在 mobile personal 达成触控等价体验，继续支持既有远程模式。基线为 mobile `99acd000`、desktop `554962e4`。
+
+| 阶段 | 状态 | 结果 / 继续条件 |
+| --- | --- | --- |
+| 文档与能力基线、技术调研 | 本次交付，待 LC 审阅（已完成文档编写，按本次要求合入 personal） | [能力索引](../capabilities/README.md)、[架构](architecture/README.md)、[调研](workspace/desktop-personal-port-feasibility.md)；无业务代码改动 |
+| 本地曲库 Wave 1（M1/M2） | 待批准 | 先确定 SAF/书签及可寻址文件输入，验证权限恢复、断网播放，再实现扫描与分析/歌词/目录 |
+| 本地资产 Wave 2（M3/M4） | 待批准 | 基于 Wave 1 稳定来源身份，资产与增量同步，原文件只读，多源与车机复验 |
+| 网易云风 UI | 待批准 | [调研](workspace/desktop-personal-port-feasibility.md) 中的触控适配；不可直接照搬桌面壳 |
+
+此板记录状态，不授予下一阶段代码实施权限。平台硬限制及建议待 LC 拍板。

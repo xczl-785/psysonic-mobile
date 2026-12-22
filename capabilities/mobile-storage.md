@@ -1,0 +1,42 @@
+# 本地存储、平台权限与备份
+
+## Quick Read
+
+- **id**: `mobile-storage`
+- **name**: 本地存储、平台权限与备份
+
+责任：文档选择、路径与迁移。当前事实基线为 `99acd000`（见[索引](README.md)）。
+
+## Current Rules
+
+### STOR-01: Android 文件选择与导出
+
+content:// 通过 PsysonicFiles native stream 在应用目录复制；iOS 导出先在 Documents 创建再交系统 picker；这些是导入导出助手，不是持久目录引用。
+
+**Evidence**:
+- 实现或配置：`src-tauri/android/PsysonicFiles.kt` — `copyIn`
+- 实现或配置：`src/lib/util/exportFile.ts` — `localCopyOfPicked`
+- 实现或配置：`src-tauri/capabilities/mobile.json`
+
+### STOR-02: 备份不包含设备本地记录
+
+备份排除 large-storage 与 offline-only；手机限制大归档导入，避免全量读取导致内存压力。共享存储规则以 offline-and-portable-sync 为主。
+
+**Evidence**:
+- 实现或配置：`src/features/settings/utils/backupRegistry.ts` — `BACKUP_EXCLUSIONS`
+- 实现或配置：`src/features/settings/utils/backup.ts`
+- 测试入口（未执行）：`src/features/settings/utils/backup.test.ts`
+
+### STOR-03: 权限边界
+
+Android patch-gen 设置媒体前台服务等权限，未建立任意音乐 SAF 目录授权持久化；iOS plist 打开 Documents 文件共享并声明 background audio，不等于外部文件长期访问权限。
+
+**Evidence**:
+- 实现或配置：`src-tauri/android/patch-gen.mjs`
+- 实现或配置：`src-tauri/Info.ios.plist`
+- 实现或配置：`src-tauri/tauri.android.conf.json` — `minSdkVersion`
+- 实现或配置：`src-tauri/tauri.ios.conf.json` — `minimumSystemVersion`
+
+## 核验边界
+
+源码、配置和列明测试入口核对；除另有明确执行记录外，未运行目标设备或这些测试，不把平台支持等同于真机验收。
