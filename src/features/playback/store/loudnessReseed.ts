@@ -1,3 +1,4 @@
+import { nativeLocalTrackUrl } from '@/lib/media/nativeLocalSource';
 import { buildStreamUrl, buildStreamUrlForServer } from '@/lib/api/subsonicStreamUrl';
 import { commands } from '@/generated/bindings';
 import { useAuthStore } from '@/store/authStore';
@@ -65,7 +66,8 @@ export async function reseedLoudnessForTrackId(ref: AnalysisTrackRef): Promise<v
     console.error('[psysonic] analysis_delete_loudness_for_track failed:', e);
   }
   usePlayerStore.getState().updateReplayGainForCurrentTrack();
-  const url = serverIndexKey ? buildStreamUrlForServer(serverIndexKey, trackId) : buildStreamUrl(trackId);
+  const url = nativeLocalTrackUrl(serverIndexKey, trackId)
+    ?? (serverIndexKey ? buildStreamUrlForServer(serverIndexKey, trackId) : buildStreamUrl(trackId));
   try {
     const res = await commands.analysisEnqueueSeedFromUrl(trackId, url, true, serverIndexKey, null);
     if (res.status === 'error') throw new Error(res.error);

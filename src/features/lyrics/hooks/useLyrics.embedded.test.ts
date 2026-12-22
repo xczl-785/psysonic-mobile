@@ -90,3 +90,19 @@ describe('useLyrics — embedded Enhanced LRC', () => {
     expect(getLocalUrl).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('useLyrics — native local source', () => {
+  const localTrack = { ...track, serverId: 'local-00000000-0000-4000-8000-000000000001' };
+
+  it('reads native lyrics before the cached online result, even with all online sources off', async () => {
+    useAuthStore.setState({ lyricsSources: [{ id: 'server', enabled: false }] });
+    lyricsCache.set(lyricsCacheKey('local-00000000-0000-4000-8000-000000000001', track.id), {
+      syncedLines: null, wordLines: null, plainLyrics: 'old online lyrics', source: 'lrclib', notFound: false,
+    });
+    const read = vi.fn(() => PLAIN_LRC);
+    onInvoke('local_library_lyrics', read);
+    const { result } = renderHook(() => useLyrics(localTrack));
+    await waitFor(() => expect(result.current.syncedLines?.map(l => l.text)).toEqual(['Hello world', 'bye']));
+    expect(read).toHaveBeenCalledWith(expect.objectContaining({ serverKey: 'local-00000000-0000-4000-8000-000000000001', trackId: track.id }));
+  });
+});

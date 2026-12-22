@@ -1,4 +1,10 @@
 export const settings = {
+  noLocalMusicFolders: "Niciun dosar de muzică",
+  removeLocalMusicFolder: "Elimină {{path}} din bibliotecă",
+  addLocalMusicFolders: "Adaugă dosare de muzică",
+  refreshLocalMusicFolders: "Actualizează biblioteca",
+  localMusicScanResult: "{{count}} piese · {{skipped}} omise",
+  localMusicScanError: "Dosarele de muzică selectate nu au putut fi citite.",
   lyricsSize: 'Dimensiunea versurilor',
   lyricsSizeIndicator: 'Afișează dimensiunea în versuri',
   lyricsSizeDesc: 'Doar pentru versurile din panou și playerul pe tot ecranul. Ctrl sau ⌘ + rotița mouse-ului deasupra versurilor schimbă și dimensiunea.',

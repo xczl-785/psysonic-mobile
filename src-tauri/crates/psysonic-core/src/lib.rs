@@ -7,6 +7,7 @@
 pub mod cover_cache_layout;
 pub mod database_pair_admission;
 pub mod icy;
+pub mod local_media;
 pub mod log_sanitize;
 pub mod logging;
 pub mod media_layout;

@@ -1,4 +1,5 @@
 export const queue = {
+  sourceLocalFile: "Spiller av original lokal fil",
   title: 'Kø',
   modePlaylist: 'Spilleliste',
   modeTimeline: 'Tidslinje',

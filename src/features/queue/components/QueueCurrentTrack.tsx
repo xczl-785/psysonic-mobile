@@ -128,7 +128,9 @@ export function QueueCurrentTrack({
                   <span
                     className="queue-current-tech-source"
                     data-tooltip={
-                      playbackSource === 'offline'
+                      playbackSource === 'local'
+                        ? t('queue.sourceLocalFile')
+                        : playbackSource === 'offline'
                         ? t('queue.sourceOffline')
                         : playbackSource === 'hot'
                           ? t('queue.sourceHot')
@@ -136,7 +138,7 @@ export function QueueCurrentTrack({
                     }
                     aria-hidden
                   >
-                    {playbackSource === 'offline' && <FolderOpen size={11} strokeWidth={2.25} />}
+                    {(playbackSource === 'offline' || playbackSource === 'local') && <FolderOpen size={11} strokeWidth={2.25} />}
                     {playbackSource === 'hot' && <HardDrive size={11} strokeWidth={2.25} />}
                     {playbackSource === 'stream' && <Waves size={11} strokeWidth={2.25} />}
                   </span>

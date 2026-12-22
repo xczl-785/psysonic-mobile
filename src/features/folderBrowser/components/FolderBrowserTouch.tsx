@@ -6,6 +6,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { ChevronRight, Disc3, Folder, MoreHorizontal, User } from 'lucide-react';
 import { sameQueueTrack, usePlayerStore } from '@/features/playback';
 import { useAuthStore } from '@/store/authStore';
+import { listLocalDirectory, localDirectoryEntry, localDirectoryLocation } from '@/features/folderBrowser/utils/localFolderBrowser';
 import {
   albumDtoToFolderEntry, artistDtoToFolderEntry, entryToAlbumIfPresent, entryToTrack,
   folderBrowserEntryKey, trackDtoToFolderEntry, type ColumnKind,
@@ -36,7 +37,7 @@ type FolderNavState = { folderDepth?: number } | null;
 
 const ROW_ESTIMATE_PX = 56;
 
-const KIND_ICON = { roots: Folder, artists: User, albums: Disc3, tracks: Folder } as const;
+const KIND_ICON = { roots: Folder, artists: User, albums: Disc3, tracks: Folder, 'local-folder': Folder } as const;
 
 function scrollViewport(): HTMLElement | null {
   return document.getElementById(APP_MAIN_SCROLL_VIEWPORT_ID);
@@ -76,7 +77,7 @@ export default function FolderBrowserTouch() {
       const selectedIds = libraryBrowseSelectionByServer[server.id] ?? [];
       return folders
         .filter(folder => selectedIds.length === 0 || selectedIds.includes(folder.id))
-        .map(folder => ({
+        .map(folder => server.kind === 'local' ? localDirectoryEntry(server.id,folder.id,folder.name,{rootId:folder.id,relativeDir:''}) : ({
           id: folder.id,
           sourceId: folder.id,
           serverId: server.id,
@@ -129,7 +130,8 @@ export default function FolderBrowserTouch() {
     const scopes = level.kind === 'roots'
       ? [{ serverId, libraryId: item.sourceId ?? item.id }]
       : level.scopes ?? [];
-    const kind: ColumnKind = level.kind === 'roots' ? 'artists' : level.kind === 'artists' ? 'albums' : 'tracks';
+    const local = localDirectoryLocation(item);
+    const kind: ColumnKind = local ? 'local-folder' : level.kind === 'roots' ? 'artists' : level.kind === 'artists' ? 'albums' : 'tracks';
     const key = `${shownDepth + 1}:${folderBrowserEntryKey(item)}`;
     const generation = ++requestGeneration.current;
     setStack(prev => [
@@ -138,7 +140,7 @@ export default function FolderBrowserTouch() {
     ]);
     navigate(location.pathname, { state: { folderDepth: shownDepth + 1 } });
 
-    const fetchItems = level.kind === 'roots'
+    const fetchItems = local ? listLocalDirectory(serverId,local) : level.kind === 'roots'
       ? libraryScopeListArtists(serverId, { scopes, sort: 'name', limit: 10_000 })
         .then(artists => artists.map(artistDtoToFolderEntry))
       : level.kind === 'artists'

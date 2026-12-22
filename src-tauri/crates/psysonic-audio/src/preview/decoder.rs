@@ -67,6 +67,21 @@ pub(super) async fn open_preview_decoder(
     state: &AudioEngine,
     app: &AppHandle,
 ) -> Result<Option<SizedDecoder>, String> {
+    if crate::native_local_input::is_native(url) {
+        let (reader, hint) = crate::native_local_input::open_native(app, url)?;
+        return tokio::task::spawn_blocking(move || {
+            SizedDecoder::new_streaming(
+                Box::new(crate::native_local_input::NativeMedia(reader)),
+                Some(&hint),
+                "preview-original",
+                true,
+                None,
+            )
+            .map(Some)
+        })
+        .await
+        .map_err(|e| e.to_string())?;
+    }
     let http_headers = PlaybackHttpHeaders::from_app(app, None);
     let preview_http = preview_http_client(state);
     let response = http_headers

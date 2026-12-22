@@ -241,14 +241,13 @@ pub async fn fetch_netease_lyrics(artist: String, title: String) -> Result<Optio
 /// the keys it knows and silently drops the rest — `SYNCEDLYRICS` among them, so
 /// `ItemKey::from_key` can never resolve it. Read the concrete comment block.
 fn vorbis_synced_lyrics(
-    path: &std::path::Path,
+    mut file: impl std::io::Read + std::io::Seek,
     file_type: lofty::file::FileType,
 ) -> Option<String> {
     use lofty::config::ParseOptions;
     use lofty::file::{AudioFile, FileType};
 
     const SYNCED_LYRICS: &str = "SYNCEDLYRICS";
-    let mut file = std::fs::File::open(path).ok()?;
     let options = ParseOptions::new();
 
     let lrc = match file_type {
@@ -292,28 +291,24 @@ fn vorbis_synced_lyrics(
 #[tauri::command]
 #[specta::specta]
 pub fn get_embedded_lyrics(path: String) -> Option<String> {
+    get_embedded_lyrics_from_reader(std::fs::File::open(path).ok()?)
+}
+pub fn get_embedded_lyrics_from_reader(
+    mut file: impl std::io::Read + std::io::Seek,
+) -> Option<String> {
     use lofty::file::FileType;
     use lofty::prelude::*;
     use lofty::probe::Probe;
-
-    let fpath = std::path::Path::new(&path);
-    if !fpath.exists() {
-        return None;
-    }
-
-    // Detect file type from magic bytes only — no full tag read yet.
-    // guess_file_type() consumes self and returns Self, so reassign.
-    let probe = Probe::open(fpath).ok()?;
-    let probe = probe.guess_file_type().ok()?;
-    let file_type = probe.file_type();
-
+    use std::io::SeekFrom;
+    let file_type = Probe::new(&mut file).guess_file_type().ok()?.file_type();
+    file.seek(SeekFrom::Start(0)).ok()?;
     // ── MP3 / MPEG: use the `id3` crate for SYLT / USLT ─────────────────────
     // lofty's MpegFile::id3v2_tag field is pub — not accessible here.
     // The `id3` crate exposes a clean public API for typed ID3v2 frames.
     if matches!(file_type, Some(FileType::Mpeg)) {
         use id3::{Content, Tag as Id3Tag};
 
-        if let Ok(tag) = Id3Tag::read_from_path(fpath) {
+        if let Ok(tag) = Id3Tag::read_from2(&mut file) {
             // 1. SYLT — millisecond-timestamped synced lyrics.
             for frame in tag.frames() {
                 if frame.id() != "SYLT" {
@@ -366,12 +361,13 @@ pub fn get_embedded_lyrics(path: String) -> Option<String> {
     // SYNCEDLYRICS is not a key lofty knows, so it only exists on the concrete
     // Vorbis comment block — the generic tag below would never surface it.
     if let Some(file_type) = file_type {
-        if let Some(lrc) = vorbis_synced_lyrics(fpath, file_type) {
+        if let Some(lrc) = vorbis_synced_lyrics(&mut file, file_type) {
             return Some(lrc);
         }
     }
 
-    let tagged = probe.read().ok()?;
+    file.seek(SeekFrom::Start(0)).ok()?;
+    let tagged = Probe::new(file).guess_file_type().ok()?.read().ok()?;
     for tag in tagged.tags() {
         if let Some(plain) = tag.get_string(ItemKey::Lyrics) {
             let plain = plain.trim();

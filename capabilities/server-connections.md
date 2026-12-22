@@ -9,9 +9,9 @@
 
 ## Current Rules
 
-### SERVER-01: 先连接服务器再进入主界面
+### SERVER-01: 服务器或本地来源进入主界面
 
-Login 通过服务器连接收集地址、账号与口令；RequireAuth 检查已登录、活动配置及非空服务器列表。ServerProfile 有主/备地址，但没有原生目录来源 kind。
+Login 通过服务器连接收集地址、账号与口令；RequireAuth 检查已登录、活动配置及非空服务器列表。ServerProfile 支持 kind=local；本地首次登录使用系统目录选择，无需服务地址、账号与口令；来源键 local-UUID 稳定，与远端地址隔离。
 
 **Evidence**:
 - 实现或配置：`src/features/auth/pages/Login.tsx` — `Login`
@@ -31,12 +31,15 @@ Login 通过服务器连接收集地址、账号与口令；RequireAuth 检查�
 
 ### SERVER-03: 端点与离线守卫
 
-网络可达性和 Subsonic 请求由网络守卫决定；没有新建本地曲库的本地来源特例。触控端返回前台唤起欠交播放补送。
+网络可达性和 Subsonic 请求由网络守卫决定；本地来源不发 Subsonic 请求；远端专属入口按来源收口。触控端返回前台唤起欠交播放补送。
 
 **Evidence**:
 - 实现或配置：`src/lib/network/subsonicNetworkGuard.ts` — `shouldAttemptSubsonicForServer`
 - 实现或配置：`src/lib/server/serverEndpoint.ts` — `ensureConnectUrlResolved`
 - 实现或配置：`src/features/mobileShell/utils/owedPlaysOnReturn.ts`
+
+**Wave 1 Evidence**:
+- 实现：`src/store/localSourceSession.ts`、`src/lib/util/mobileLocalFolderPicker.ts`；测试：`src/store/localSourceSession.test.ts`
 
 ## 核验边界
 

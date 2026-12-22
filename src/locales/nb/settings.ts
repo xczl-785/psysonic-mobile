@@ -1,4 +1,10 @@
 export const settings = {
+  noLocalMusicFolders: "Ingen musikkmapper",
+  removeLocalMusicFolder: "Fjern {{path}} fra biblioteket",
+  addLocalMusicFolders: "Legg til musikkmapper",
+  refreshLocalMusicFolders: "Oppdater bibliotek",
+  localMusicScanResult: "{{count}} spor · {{skipped}} hoppet over",
+  localMusicScanError: "Kunne ikke lese de valgte musikkmappene.",
   lyricsSize: 'Sangtekststørrelse',
   lyricsSizeIndicator: 'Vis størrelsen i sangteksten',
   lyricsSizeDesc: 'Gjelder bare sangtekster i panelet og fullskjermspilleren. Ctrl eller ⌘ + musehjul over sangteksten endrer også størrelsen.',

@@ -1,4 +1,10 @@
 export const settings = {
+  noLocalMusicFolders: "Geen muziekmappen",
+  removeLocalMusicFolder: "{{path}} uit de bibliotheek verwijderen",
+  addLocalMusicFolders: "Muziekmappen toevoegen",
+  refreshLocalMusicFolders: "Bibliotheek vernieuwen",
+  localMusicScanResult: "{{count}} nummers · {{skipped}} overgeslagen",
+  localMusicScanError: "De geselecteerde muziekmappen konden niet worden gelezen.",
   lyricsSize: 'Grootte songtekst',
   lyricsSizeIndicator: 'Grootte in songtekst tonen',
   lyricsSizeDesc: 'Alleen voor songteksten in het paneel en de schermvullende speler. Ctrl of ⌘ + muiswiel boven de tekst verandert ook de grootte.',

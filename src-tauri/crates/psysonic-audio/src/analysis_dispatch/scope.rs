@@ -48,6 +48,9 @@ pub(super) fn resolve_analysis_scope(
 }
 
 fn server_id_from_playback_url(url_raw: &str) -> Option<String> {
+    if let Some(rest) = url_raw.strip_prefix(crate::native_local_input::PREFIX) {
+        return rest.split_once('/').map(|(s, _)| s.to_owned());
+    }
     if url_raw.starts_with("psysonic-local://") {
         return None;
     }

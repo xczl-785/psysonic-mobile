@@ -1,4 +1,5 @@
 export const queue = {
+  sourceLocalFile: "元のローカルファイルを再生中",
   title: 'キュー',
   modePlaylist: 'プレイリスト',
   modeTimeline: 'タイムライン',

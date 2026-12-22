@@ -21,7 +21,7 @@ Rust 初始化 iOS audio session、Android context；Android 原生 MediaService
 
 ### SYS-02: 车载和语音共享目录但平台执行不同
 
-car 共享列表与搜索/语音匹配；Android Auto 有独立 ExoPlayer 冷启动路径，snapshot 本地缓存丢失可退服务器 stream；iOS CarPlay 经 Rust scene 与前端 bridge。不能假定手机前台播放器成功即车载成功。
+car 共享列表与搜索/语音匹配；Android Auto 有独立 ExoPlayer 冷启动路径，远端 snapshot 的既有本地缓存丢失仍可退服务器 stream；原生本地曲目不产生此回退，Android Auto 冷启暂不承诺读取授权原件；iOS CarPlay 经 Rust scene 与前端 bridge。不能假定手机前台播放器成功即车载成功。
 
 **Evidence**:
 - 实现或配置：`src/features/mobileShell/car/carplayContent.ts`
@@ -48,6 +48,9 @@ Android Alarm 源码存在，但 ANDROID_ALARM_AVAILABLE=false，当前不宣称
 - 实现或配置：`src-tauri/android/PsysonicAlarmService.kt`
 - 实现或配置：`src-tauri/android/PsysonicDownloadService.kt`
 - 实现或配置：`src/features/mobileShell/android/googleCast.ts`
+
+**Wave 1 Evidence**:
+- 回归：`src/features/mobileShell/android/androidAutoSnapshot.test.ts`（原生本地源不生成网络 fallback）
 
 ## 核验边界
 

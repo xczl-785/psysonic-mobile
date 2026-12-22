@@ -1,4 +1,10 @@
 export const settings = {
+  noLocalMusicFolders: "Δεν υπάρχουν φάκελοι μουσικής",
+  removeLocalMusicFolder: "Αφαίρεση {{path}} από τη βιβλιοθήκη",
+  addLocalMusicFolders: "Προσθήκη φακέλων μουσικής",
+  refreshLocalMusicFolders: "Ανανέωση βιβλιοθήκης",
+  localMusicScanResult: "{{count}} κομμάτια · {{skipped}} παραλείφθηκαν",
+  localMusicScanError: "Δεν ήταν δυνατή η ανάγνωση των επιλεγμένων φακέλων.",
   lyricsSize: 'Μέγεθος στίχων',
   lyricsSizeIndicator: 'Εμφάνιση μεγέθους στους στίχους',
   lyricsSizeDesc: 'Μόνο για τους στίχους στο πλαίσιο και στην αναπαραγωγή πλήρους οθόνης. Το Ctrl ή ⌘ + ροδέλα ποντικιού πάνω στους στίχους αλλάζει επίσης το μέγεθος.',

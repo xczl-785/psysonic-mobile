@@ -13,6 +13,8 @@ import {
   type Column, type NavPos,
 } from '@/features/folderBrowser/utils/folderBrowserHelpers';
 
+import { localDirectoryLocation, revealLocalTrack } from '@/features/folderBrowser/utils/localFolderBrowser';
+
 let persistedPlayingPathIds: string[] = [];
 
 interface Args {
@@ -87,7 +89,11 @@ export function useFolderBrowserNowPlayingPath({
     track: Track,
     roots: SubsonicDirectoryEntry[],
   ): Promise<Column[] | null> => {
+    if (track.serverId && roots.some(root => root.serverId === track.serverId && localDirectoryLocation(root))) {
+      return revealLocalTrack(track, roots).catch(() => null);
+    }
     for (const root of roots) {
+      if (localDirectoryLocation(root)) continue;
       if (!root.serverId || (track.serverId && root.serverId !== track.serverId)) continue;
       const scopes = [{ serverId: root.serverId, libraryId: root.sourceId ?? root.id }];
       let indexes: SubsonicDirectoryEntry[];

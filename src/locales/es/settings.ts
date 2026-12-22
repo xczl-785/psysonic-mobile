@@ -1,4 +1,10 @@
 export const settings = {
+  noLocalMusicFolders: "No hay carpetas de música",
+  removeLocalMusicFolder: "Quitar {{path}} de la biblioteca",
+  addLocalMusicFolders: "Añadir carpetas de música",
+  refreshLocalMusicFolders: "Actualizar biblioteca",
+  localMusicScanResult: "{{count}} pistas · {{skipped}} omitidas",
+  localMusicScanError: "No se pudieron leer las carpetas de música seleccionadas.",
   lyricsSize: 'Tamaño de la letra',
   lyricsSizeIndicator: 'Mostrar el tamaño en la letra',
   lyricsSizeDesc: 'Solo afecta a la letra del panel y del reproductor a pantalla completa. Ctrl o ⌘ + rueda del ratón sobre la letra también cambia el tamaño.',

@@ -13,7 +13,7 @@ import { rememberBlob } from './imageCache/blobCache';
 import { putBlob } from './imageCache/idbStore';
 import { buildCoverArtFetchUrl } from './fetchUrl';
 import { coverServerReachable } from './reachability';
-import { coverStorageKeyFromRef } from './storageKeys';
+import { coverRoute, coverStorageKeyFromRef } from './storageKeys';
 import type { CoverArtRef, CoverArtTier } from './types';
 
 const CANONICAL_TIER = 800 as CoverArtTier;
@@ -97,6 +97,9 @@ export async function ensureCoverTierJs(
   getPriority?: () => number,
 ): Promise<Blob | null> {
   if (!ref.fetchCoverArtId || signal?.aborted) return null;
+  const route = coverRoute(ref);
+  if (route.kind === 'unavailable') return null;
+  if (route.kind === 'native') return ensureCoverTierDiskBlob(ref, tier, signal);
 
   const cacheKey = coverStorageKeyFromRef(ref, tier);
   const mem = blobCache.get(cacheKey);

@@ -1,3 +1,4 @@
+import { nativeLocalTrackUrl } from '@/lib/media/nativeLocalSource';
 import { buildStreamUrl, buildStreamUrlForServer } from '@/lib/api/subsonicStreamUrl';
 import type { SubsonicSong } from '@/lib/api/subsonicTypes';
 import type { TrackPreviewLocation } from '@/store/authStoreTypes';
@@ -120,9 +121,14 @@ export const usePreviewStore = create<PreviewState>((set, get) => ({
 
     const previewDuration = auth.trackPreviewDurationSec;
     const startRatio = auth.trackPreviewStartRatio;
-    const url = song.serverId
-      ? buildStreamUrlForServer(song.serverId, song.id)
-      : buildStreamUrl(song.id);
+    const serverId = song.serverId ?? auth.activeServerId;
+    const local = auth.servers.some(profile => profile.id === serverId && profile.kind === 'local');
+    const url = local && serverId
+      ? nativeLocalTrackUrl(serverId, song.id)
+      : song.serverId
+        ? buildStreamUrlForServer(song.serverId, song.id)
+        : buildStreamUrl(song.id);
+    if (!url) return;
     const trackDuration = Math.max(song.duration ?? 0, 0);
     const startSec = trackDuration > previewDuration * 1.5
       ? trackDuration * startRatio

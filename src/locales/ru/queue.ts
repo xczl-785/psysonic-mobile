@@ -1,4 +1,5 @@
 export const queue = {
+  sourceLocalFile: "Воспроизведение исходного локального файла",
   title: 'Очередь',
   modePlaylist: 'Плейлист',
   modeTimeline: 'Хронология',

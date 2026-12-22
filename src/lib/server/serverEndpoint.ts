@@ -265,6 +265,7 @@ async function pingWithConnectRetries(
 async function pickReachableBaseUrlRaw(
   profile: ServerProfile,
 ): Promise<PickReachableResult> {
+  if (profile.kind === 'local') return { ok: false, reason: 'unreachable' };
   const token = currentProbeToken(profile);
   // Dedupe concurrent calls for the same profile — see `inFlightProbes`.
   const existing = inFlightProbes.get(profile.id);

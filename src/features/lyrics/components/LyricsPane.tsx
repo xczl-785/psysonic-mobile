@@ -1,4 +1,5 @@
-import { getSmoothPlaybackTime, subscribeSmoothPlaybackTime } from '@/features/playback';
+import { isLocalSourceKey } from '@/lib/server/serverBaseUrl';
+import { getSmoothPlaybackTime, playbackCacheKeyForTrack, subscribeSmoothPlaybackTime } from '@/features/playback';
 import { Languages, RotateCcw } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -77,7 +78,8 @@ export default function LyricsPane({ currentTrack }: Props) {
     lyricsSources: s.lyricsSources,
   })));
   // Lyrics fully off: no source enabled (issue #810).
-  const lyricsDisabled = !lyricsSources.some(s => s.enabled);
+  const lyricsDisabled = !lyricsSources.some(s => s.enabled)
+    && !(currentTrack && isLocalSourceKey(playbackCacheKeyForTrack(currentTrack)));
 
   const useWords  = !staticOnly && wordLines !== null && wordLines.length > 0;
   const hasSynced = !staticOnly && !useWords && syncedLines !== null && syncedLines.length > 0;

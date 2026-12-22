@@ -6,6 +6,8 @@ import {
 import { api, apiForServer, libraryFilterParams, libraryFilterParamsForServer, librarySelectionForServer } from '@/lib/api/subsonicClient';
 import { getLuckyMixLibraryScopeOverride } from '@/lib/library/luckyMixScopeOverride';
 import { mirrorAlbumMetadataFromServerOnUse } from '@/lib/library/patchOnUse';
+import { libraryGetTrack } from '@/lib/api/library/reads';
+import { trackToSong } from '@/lib/library/trackDtoMapping';
 import { resolveIndexKey } from '@/lib/server/serverIndexKey';
 import type {
   RandomSongsFilters,
@@ -336,6 +338,10 @@ export async function getAlbumListForServer(
 }
 
 export async function getSong(id: string): Promise<SubsonicSong | null> {
+  const { activeServerId, servers } = useAuthStore.getState();
+  if (activeServerId && servers?.some(profile => profile.id === activeServerId && profile.kind === 'local')) {
+    return getSongForServer(activeServerId, id);
+  }
   if (!shouldAttemptSubsonicForActiveServer()) return null;
   try {
     const data = await api<{ song: SubsonicSong }>('getSong.view', { id });
@@ -356,6 +362,10 @@ export async function getSongForServer(
   id: string,
   options: GetSongForServerOptions = {},
 ): Promise<SubsonicSong | null> {
+  if (useAuthStore.getState().servers?.some(profile => profile.id === serverId && profile.kind === 'local')) {
+    const track = await libraryGetTrack(serverId, id).catch(() => null);
+    return track ? trackToSong(track) : null;
+  }
   if (!shouldAttemptSubsonicForServer(serverId, options.evenIfLocal ? undefined : id)) return null;
   try {
     const data = await apiForServer<{ song: SubsonicSong }>(serverId, 'getSong.view', { id });

@@ -1,4 +1,10 @@
 export const settings = {
+  noLocalMusicFolders: "音楽フォルダがありません",
+  removeLocalMusicFolder: "{{path}} をライブラリから削除",
+  addLocalMusicFolders: "音楽フォルダを追加",
+  refreshLocalMusicFolders: "ライブラリを更新",
+  localMusicScanResult: "{{count}} 曲 · {{skipped}} 件スキップ",
+  localMusicScanError: "選択した音楽フォルダを読み込めませんでした。",
   lyricsSize: '歌詞の文字サイズ',
   lyricsSizeIndicator: '歌詞にサイズを表示',
   lyricsSizeDesc: 'パネルと全画面プレーヤーの歌詞のみに適用します。歌詞の上で Ctrl または ⌘ を押しながらマウスホイールを回しても変更できます。',

@@ -1,4 +1,9 @@
 export const login = {
+  localLibraryScanFailed: "Scanarea a eșuat",
+  localLibrary: "Bibliotecă locală",
+  useLocalLibrary: "Folosește biblioteca locală",
+  scanningLocalLibrary: "Se scanează…",
+  reservedServerAddress: "Această adresă este rezervată bibliotecii locale.",
   serverName: 'Numele Serverului (opțional)',
   serverNamePlaceholder: 'Navidrome-ul meu',
   serverUrl: 'URL Server',

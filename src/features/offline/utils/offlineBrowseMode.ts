@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/store/authStore';
 import { useSyncExternalStore } from 'react';
 import {
   FORCE_OFFLINE_AVAILABLE,
@@ -14,6 +15,7 @@ import { isNavigatorOfflineHint } from '@/lib/network/navigatorOnlineHint';
 
 /** True when browse/detail pages should use local-bytes-only data sources. */
 export function isOfflineBrowseActive(): boolean {
+  if (useAuthStore.getState().getActiveServer()?.kind === 'local') return false;
   if (isDevOfflineBrowseForced()) return true;
   if (isNavigatorOfflineHint()) return true;
   return !isActiveServerReachable();
@@ -24,9 +26,11 @@ export function isOfflineBrowseActive(): boolean {
  * browser online state, or active-server connection status changes.
  */
 export function useOfflineBrowseActive(): boolean {
+  const local = useAuthStore(s => s.getActiveServer()?.kind === 'local');
   const devForceOffline = useDevOfflineBrowseStore(s => s.forceOffline);
   // Shared status — all hook instances stay in sync after manual retry.
   useConnectionStatus();
+  if (local) return false;
 
   if (FORCE_OFFLINE_AVAILABLE && devForceOffline) return true;
   if (isNavigatorOfflineHint()) return true;
@@ -39,9 +43,11 @@ export function useOfflineBrowseActive(): boolean {
  * probing `useConnectionStatus`), so they do not add a probe on mount and every 120 s each.
  */
 export function useOfflineBrowseStatus(): boolean {
+  const local = useAuthStore(s => s.getActiveServer()?.kind === 'local');
   const devForceOffline = useDevOfflineBrowseStore(s => s.forceOffline);
   useSyncExternalStore(subscribeConnectionStatus, getConnectionStatus, getConnectionStatus);
 
+  if (local) return false;
   if (import.meta.env.DEV && devForceOffline) return true;
   if (isNavigatorOfflineHint()) return true;
   return !isActiveServerReachable();

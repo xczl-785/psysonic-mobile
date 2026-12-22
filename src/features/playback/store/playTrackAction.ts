@@ -1,3 +1,4 @@
+import { isNativeLocalSourceKey } from '@/lib/media/nativeLocalSource';
 import { playbackReportStart, playbackReportStopped } from '@/features/playback/store/playbackReportSession';
 import { invoke } from '@tauri-apps/api/core';
 import { audioSeek } from '@/lib/api/audio';
@@ -424,14 +425,15 @@ export function runPlayTrack(
 
   const authState = useAuthStore.getState();
   const playbackProfileId = playbackProfileIdForTrack(scopedTrack, playingRef);
-  const libraryLocalUrl = playbackProfileId
+  const nativeLocal = isNativeLocalSourceKey(playbackProfileId);
+  const libraryLocalUrl = playbackProfileId && !nativeLocal
     ? findLocalPlaybackUrl(scopedTrack.id, playbackProfileId, 'library')
     : null;
   // Same-track replay: Rust `fetch_data` consumes `stream_completed_cache` with
   // `take()` once; a second replay would full HTTP-range again unless we flush
   // RAM to hot disk first (promote was only run when switching to another track).
   const needSameTrackHotPromote =
-    !libraryLocalUrl
+    !nativeLocal && !libraryLocalUrl
     && !(playbackProfileId && hasLocalPersistentPlaybackBytes(scopedTrack.id, playbackProfileId))
     && Boolean(
       prevTrack
@@ -446,7 +448,7 @@ export function runPlayTrack(
     const playbackSid = playbackProfileIdForTrack(trackForPlay, playingRef);
     const playbackCacheSid = playbackCacheKeyForTrack(trackForPlay, playingRef);
     const analysisRef = analysisTrackRef(trackForPlay.id, playbackCacheSid);
-    const url = libraryLocalUrl
+    const url = nativeLocal ? resolvePlaybackUrlForTrack(trackForPlay, playbackCacheSid) : libraryLocalUrl
       ?? findLocalPlaybackUrl(trackForPlay.id, playbackSid, 'library')
       ?? findLocalPlaybackUrl(trackForPlay.id, playbackSid, 'favorite-auto')
       ?? resolvePlaybackUrlForTrack(trackForPlay, playbackCacheSid);
@@ -705,6 +707,7 @@ export function runPlayTrack(
     };
 
     const finishPlaybackSideEffects = () => {
+      if (nativeLocal) return;
       // Subsonic-server now-playing follows nowPlayingEnabled; Music Network
       // now-playing follows scrobbling, as Last.fm now-playing did (runtime gates
       // internally). playbackReportStart opens the live FSM on extension-capable

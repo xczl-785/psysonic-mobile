@@ -8,6 +8,8 @@ import {
   trackDtoToFolderEntry,
   type Column, type ColumnKind, type NavPos,
 } from '@/features/folderBrowser/utils/folderBrowserHelpers';
+import { listLocalDirectory, localDirectoryEntry, localDirectoryLocation } from '@/features/folderBrowser/utils/localFolderBrowser';
+import { useLibraryScopeSyncRevision } from '@/store/offlineLocalLibrarySyncRevision';
 import FolderBrowserColumn from '@/features/folderBrowser/components/FolderBrowserColumn';
 import { useFolderBrowserNowPlayingPath } from '@/features/folderBrowser/hooks/useFolderBrowserNowPlayingPath';
 import { useFolderBrowserScrolling } from '@/features/folderBrowser/hooks/useFolderBrowserScrolling';
@@ -54,6 +56,10 @@ export default function FolderBrowser() {
     return servers.filter(server => serverIds.has(server.id));
   }, [activeServerId, libraryBrowseServerIds, servers, unavailableServerIds]);
 
+  const localServerIds = useMemo(() => visibleServers.filter(server => server.kind === 'local').map(server => server.id), [visibleServers]);
+  const localRevision = useLibraryScopeSyncRevision(localServerIds);
+  const lastLocalRevision = useRef(localRevision);
+
   const { wrapperRef, columnsViewportWidth } = useFolderBrowserScrolling({
     columns, keyboardPos, keyboardNavActive, setKeyboardNavActive,
   });
@@ -62,6 +68,10 @@ export default function FolderBrowser() {
     useFolderBrowserNowPlayingPath({ columns, currentTrack, isPlaying, setColumns, setKeyboardPos });
 
   useEffect(() => {
+    if (lastLocalRevision.current !== localRevision) {
+      requestGenerationRef.current++;
+      lastLocalRevision.current = localRevision;
+    }
     const placeholder: Column = {
       id: 'root',
       name: '',
@@ -79,16 +89,18 @@ export default function FolderBrowser() {
       const selectedIds = libraryBrowseSelectionByServer[server.id] ?? [];
       return folders
         .filter(folder => selectedIds.length === 0 || selectedIds.includes(folder.id))
-        .map(folder => ({
-          id: folder.id,
-          sourceId: folder.id,
-          serverId: server.id,
-          title: `${server.name} - ${folder.name}`,
-          isDir: true,
-        }));
+        .map(folder => server.kind === 'local'
+          ? localDirectoryEntry(server.id, folder.id, folder.name, { rootId: folder.id, relativeDir: '' })
+          : {
+              id: folder.id,
+              sourceId: folder.id,
+              serverId: server.id,
+              title: `${server.name} - ${folder.name}`,
+              isDir: true,
+            });
     });
     setColumns([{ ...placeholder, items, loading: false }]);
-  }, [libraryBrowseSelectionByServer, musicFoldersByServer, visibleServers]);
+  }, [libraryBrowseSelectionByServer, musicFoldersByServer, localRevision, visibleServers]);
 
   useEffect(() => {
     // React Compiler set-state-in-effect rule: state set from an async result resolved in this effect.
@@ -197,7 +209,8 @@ export default function FolderBrowser() {
     const scopes = colIndex === 0
       ? [{ serverId, libraryId: item.sourceId ?? item.id }]
       : columns[colIndex]?.scopes ?? [];
-    const nextKind: ColumnKind = colIndex === 0
+    const localLocation = localDirectoryLocation(item);
+    const nextKind: ColumnKind = localLocation ? 'local-folder' : colIndex === 0
       ? 'artists'
       : columns[colIndex]?.kind === 'artists'
         ? 'albums'
@@ -222,7 +235,7 @@ export default function FolderBrowser() {
       },
     ]);
 
-    const fetchItems = colIndex === 0
+    const fetchItems = localLocation ? listLocalDirectory(serverId, localLocation) : colIndex === 0
       ? libraryScopeListArtists(serverId, { scopes, sort: 'name', limit: 10_000 })
         .then(artists => artists.map(artistDtoToFolderEntry))
       : columns[colIndex]?.kind === 'artists'

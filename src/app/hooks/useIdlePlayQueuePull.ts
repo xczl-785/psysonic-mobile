@@ -1,3 +1,4 @@
+import { isLocalSourceKey } from '@/lib/server/serverBaseUrl';
 import { useEffect, useRef } from 'react';
 import { applyServerPlayQueue } from '@/features/playback/store/applyServerPlayQueue';
 import { useOrbitStore } from '@/features/orbit';
@@ -51,7 +52,7 @@ export function useIdlePlayQueuePull(status: ConnectionStatus) {
       inFlightRef.current = true;
       void (async () => {
         for (const serverId of serverIds) {
-          if (isQueuePushFailed(serverId) || hasPendingQueueSync(serverId)) continue;
+          if (isLocalSourceKey(serverId) || isQueuePushFailed(serverId) || hasPendingQueueSync(serverId)) continue;
           await applyServerPlayQueue(serverId, { mode: 'idle', preferServerPosition: true });
         }
       })()

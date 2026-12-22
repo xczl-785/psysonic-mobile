@@ -1,4 +1,10 @@
 export const settings = {
+  noLocalMusicFolders: "Brak folderów muzyki",
+  removeLocalMusicFolder: "Usuń {{path}} z biblioteki",
+  addLocalMusicFolders: "Dodaj foldery muzyki",
+  refreshLocalMusicFolders: "Odśwież bibliotekę",
+  localMusicScanResult: "{{count}} utworów · {{skipped}} pominięto",
+  localMusicScanError: "Nie można odczytać wybranych folderów muzyki.",
   lyricsSize: 'Rozmiar tekstu piosenki',
   lyricsSizeIndicator: 'Pokaż rozmiar w tekście piosenki',
   lyricsSizeDesc: 'Tylko dla tekstu w panelu i odtwarzaczu pełnoekranowym. Ctrl lub ⌘ + kółko myszy nad tekstem również zmienia rozmiar.',

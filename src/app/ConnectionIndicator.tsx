@@ -3,11 +3,12 @@ import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } fr
 import { createPortal } from 'react-dom';
 import { Trans, useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { Check, ChevronDown, RefreshCw } from 'lucide-react';
+import { Check, ChevronDown, FolderOpen, RefreshCw } from 'lucide-react';
 import type { ConnectionStatus } from '@/lib/hooks/useConnectionStatus';
 import { usePlayQueueSyncLedState } from '@/app/hooks/usePlayQueueSyncLedState';
 import type { ServerProfile } from '@/store/authStoreTypes';
 import { useAuthStore } from '@/store/authStore';
+import { useLocalSourceScans } from '@/store/localSourceSession';
 import { switchActiveServer } from '@/utils/server/switchActiveServer';
 import { showToast } from '@/lib/dom/toast';
 import { serverListDisplayLabel } from '@/lib/server/serverDisplayName';
@@ -34,6 +35,8 @@ export default function ConnectionIndicator({ status, isLan, serverName }: Props
   const navigate = useNavigate();
   const servers = useAuthStore(s => s.servers);
   const activeServerId = useAuthStore(s => s.activeServerId);
+  const local = servers.find(server => server.id === activeServerId)?.kind === 'local';
+  const scan = useLocalSourceScans(s => activeServerId ? s[activeServerId] : undefined);
   const libraryBrowseServerIds = useAuthStore(s => s.libraryBrowseServerIds);
   const setLibraryBrowseServerExclusive = useAuthStore(s => s.setLibraryBrowseServerExclusive);
   const setLibraryBrowseServerSelected = useAuthStore(s => s.setLibraryBrowseServerSelected);
@@ -230,7 +233,10 @@ export default function ConnectionIndicator({ status, isLan, serverName }: Props
     }
   };
 
-  const label = multiLibraryScope ? t('connection.multiServer') : (isLan ? 'LAN' : t('connection.extern'));
+  const label = local
+    ? scan?.phase === 'scanning' ? t('login.scanningLocalLibrary', { defaultValue: 'Scanning…' })
+      : scan?.phase === 'failed' ? t('login.localLibraryScanFailed', { defaultValue: 'Scan failed' }) : null
+    : multiLibraryScope ? t('connection.multiServer') : (isLan ? 'LAN' : t('connection.extern'));
   const displayedServerName = multiLibraryScope ? (
     unavailableSelection ? (
       <Trans
@@ -264,6 +270,7 @@ export default function ConnectionIndicator({ status, isLan, serverName }: Props
   return (
     <div className="connection-indicator-host" ref={hostRef}>
       <div className="connection-indicator">
+        {local ? <FolderOpen size={14} aria-hidden /> : (
         <button
           type="button"
           className={`connection-sync-btn${syncRingVisible ? ' connection-sync-btn--visible' : ''}${pullInFlight ? ' connection-sync-btn--busy' : ''}`}
@@ -276,6 +283,7 @@ export default function ConnectionIndicator({ status, isLan, serverName }: Props
           <RefreshCw size={13} className="connection-sync-icon" aria-hidden />
           <div className={`connection-led connection-led--${ledVariant}`} />
         </button>
+        )}
         <div
           className="connection-meta connection-meta--clickable"
           onClick={onMetaClick}
@@ -285,7 +293,7 @@ export default function ConnectionIndicator({ status, isLan, serverName }: Props
           aria-haspopup={multi ? 'menu' : undefined}
           aria-expanded={multi ? menuOpen : undefined}
         >
-          <span className="connection-type">{label}</span>
+          <span role={local ? "status" : undefined} className="connection-type">{label}</span>
           <span className="connection-server" style={{ display: 'flex', alignItems: 'center', gap: 4, maxWidth: 120 }}>
             <span className="connection-server-count">{displayedServerName}</span>
             {multi && (

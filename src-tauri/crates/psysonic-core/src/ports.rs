@@ -143,3 +143,26 @@ impl TrackAnalysisNeedsWorkQuery {
         (self.query)(server_id, track_id)
     }
 }
+
+/// Resolve a native-library locator without passing an original path through
+/// WebView persistence or the managed download/cache registries.
+type LocalTrackResolver = Arc<dyn Fn(&str, &str) -> Result<Option<String>, String> + Send + Sync>;
+
+#[derive(Clone)]
+pub struct LocalTrackPathQuery {
+    resolve: LocalTrackResolver,
+}
+
+impl LocalTrackPathQuery {
+    pub fn new(
+        resolve: impl Fn(&str, &str) -> Result<Option<String>, String> + Send + Sync + 'static,
+    ) -> Self {
+        Self {
+            resolve: Arc::new(resolve),
+        }
+    }
+
+    pub fn resolve(&self, server_key: &str, track_id: &str) -> Result<Option<String>, String> {
+        (self.resolve)(server_key, track_id)
+    }
+}

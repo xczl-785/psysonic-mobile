@@ -1,3 +1,4 @@
+import { isNativeCoverEntity } from '@/lib/media/nativeArtworkIdentity';
 import { coverCacheEnsure, type CoverEnsureOpts } from '@/lib/api/coverCache';
 import { getDiskSrc } from './diskSrcCache';
 import { hasDiskSrcForTier } from './diskSrcLookup';
@@ -37,8 +38,9 @@ const backlogDrainListeners = new Set<() => void>();
 
 type EnsureInvokeResult = { hit: boolean; path: string };
 
-function coverInflightKey(ref: CoverArtRef, surfaceKind?: string): string {
+function coverInflightKey(ref: CoverArtRef, tier: CoverArtTier, surfaceKind?: string): string {
   const base = `${coverIndexKeyFromRef(ref)}:${ref.cacheKind}:${ref.cacheEntityId}`;
+  if (isNativeCoverEntity(ref.cacheEntityId)) return `${base}:${tier}`;
   // External surfaces (fanart/banner) are distinct downloads for the same artist
   // id, so they must not share one in-flight chain. Plain covers append nothing,
   // keeping every existing key byte-identical.
@@ -74,12 +76,15 @@ function invokeEnsureForCover(
   priority: CoverPrefetchPriority,
   opts?: CoverEnsureOpts,
 ): Promise<EnsureInvokeResult> {
-  const key = coverInflightKey(ref, opts?.surfaceKind);
+  const key = coverInflightKey(ref, tier, opts?.surfaceKind);
   const existing = coverArtInFlight.get(key);
   if (existing) return existing;
 
   const flight = withEnsureTimeout(
-    coverCacheEnsure(ref, tier, priority, opts).then(r => ({ hit: r.hit, path: r.path })),
+    coverCacheEnsure(ref, tier, priority, opts).then(r => ({
+      hit: r.hit,
+      path: isNativeCoverEntity(ref.cacheEntityId) && r.path && r.pathVersion ? `${r.path}|${r.pathVersion}` : r.path,
+    })),
   ).finally(() => {
     if (coverArtInFlight.get(key) === flight) coverArtInFlight.delete(key);
   });
@@ -95,7 +100,7 @@ function attachQueuedJobsToActiveFlights(): void {
   let i = 0;
   while (i < queue.length) {
     const job = queue[i]!;
-    const flight = coverArtInFlight.get(coverInflightKey(job.ref, job.opts?.surfaceKind));
+    const flight = coverArtInFlight.get(coverInflightKey(job.ref, job.tier, job.opts?.surfaceKind));
     if (!flight) {
       i += 1;
       continue;
@@ -172,7 +177,7 @@ function pump(): void {
       if (coverTrafficBackgroundPaused() && candidate.priority !== 'high') {
         break;
       }
-      if (coverArtInFlight.has(coverInflightKey(candidate.ref, candidate.opts?.surfaceKind))) continue;
+      if (coverArtInFlight.has(coverInflightKey(candidate.ref, candidate.tier, candidate.opts?.surfaceKind))) continue;
       pickIdx = i;
       break;
     }

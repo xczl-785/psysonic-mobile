@@ -1,3 +1,4 @@
+import { nativeLocalTrackUrl } from '@/lib/media/nativeLocalSource';
 import { buildStreamUrl, buildStreamUrlForServer } from '@/lib/api/subsonicStreamUrl';
 import { commands } from '@/generated/bindings';
 import { redactSubsonicUrlForLog } from '@/lib/server/redactSubsonicUrl';
@@ -107,7 +108,8 @@ async function runRefreshLoudnessForTrack(ref: AnalysisTrackRef, syncEngine: boo
           return;
         }
         markBackfillInFlight(ref, attempts + 1);
-        const url = serverIndexKey ? buildStreamUrlForServer(serverIndexKey, trackId) : buildStreamUrl(trackId);
+        const url = nativeLocalTrackUrl(serverIndexKey ?? '', trackId)
+          ?? (serverIndexKey ? buildStreamUrlForServer(serverIndexKey, trackId) : buildStreamUrl(trackId));
         const priority = loudnessBackfillPriorityForTrack(
           ref,
           live.queueItems,

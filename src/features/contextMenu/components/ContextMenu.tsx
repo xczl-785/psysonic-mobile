@@ -17,7 +17,7 @@ import { usePlaybackLibraryNavigate } from '@/features/playback/hooks/usePlaybac
 import { useNavigate } from 'react-router';
 import { useOfflineBrowseContext } from '@/features/offline';
 import {
-  offlineActionPolicy,
+  useOfflineActionPolicy,
   type OfflineSurface,
 } from '@/features/offline';
 import ContextMenuItems from '@/features/contextMenu/components/ContextMenuItems';
@@ -256,7 +256,7 @@ export default function ContextMenu() {
   const downloadAlbum = downloadAlbumAction;
 
   const { active: offlineBrowseActive } = useOfflineBrowseContext();
-  const offlinePolicy = offlineActionPolicy(
+  const offlinePolicy = useOfflineActionPolicy(
     contextMenuSurfaceForType(type),
     offlineBrowseActive,
   );

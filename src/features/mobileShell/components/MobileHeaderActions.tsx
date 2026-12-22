@@ -1,7 +1,9 @@
+import { useAuthStore } from '@/store/authStore';
+import { useLocalSourceScans } from '@/store/localSourceSession';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { CloudOff, EyeOff, Music2, Server, UserRound } from 'lucide-react';
+import { CloudOff, EyeOff, FolderOpen, Music2, Server, UserRound } from 'lucide-react';
 import { MobileRewindRing } from '@/features/stats';
 import { usePrivateModeStore } from '@/features/privateMode';
 import { useDevOfflineBrowseStore } from '@/features/offline';
@@ -29,7 +31,12 @@ export default function MobileHeaderActions({ serverName, connStatus, isLan, chi
   const { t } = useTranslation();
   const navigate = useNavigate();
   const privateMode = usePrivateModeStore(s => s.active);
-  const downloadsOnly = useDevOfflineBrowseStore(s => s.forceOffline);
+  const activeId = useAuthStore(s => s.activeServerId);
+  const scan = useLocalSourceScans(s => activeId ? s[activeId] : undefined);
+  const local = useAuthStore(s => s.servers.some(server => server.id === s.activeServerId && server.kind === 'local'));
+  const scanLabel = local && scan?.phase === 'scanning' ? t('login.scanningLocalLibrary')
+    : local && scan?.phase === 'failed' ? t('login.localLibraryScanFailed') : null;
+  const downloadsOnly = useDevOfflineBrowseStore(s => s.forceOffline) && !local;
   const [profileOpen, setProfileOpen] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(false);
   const scope = useMobileSourceScope();
@@ -66,10 +73,11 @@ export default function MobileHeaderActions({ serverName, connStatus, isLan, chi
           type="button"
           className="mobile-server-chip mobile-server-chip--compact"
           aria-haspopup={canChoose ? 'dialog' : undefined}
-          aria-label={scope.hasLibrarySelection ? `${chipLabel} · ${t('sidebar.libraryScope')}` : chipLabel}
+          aria-label={scanLabel ?? (scope.hasLibrarySelection ? `${chipLabel} · ${t('sidebar.libraryScope')}` : chipLabel)}
           onClick={openSource}
         >
-          <Server size={14} className="mobile-server-chip__icon" aria-hidden="true" />
+          {local ? <FolderOpen size={14} className="mobile-server-chip__icon" aria-hidden="true" /> : <Server size={14} className="mobile-server-chip__icon" aria-hidden="true" />}
+          {scanLabel && <span className="mobile-server-chip__name" role="status">{scanLabel}</span>}
           {scope.hasLibrarySelection && <Music2 size={13} className="mobile-server-chip__icon" aria-label={t('sidebar.libraryScope')} />}
           <span className="mobile-status-dot" data-status={connStatus} aria-hidden="true" />
         </button>
@@ -80,9 +88,9 @@ export default function MobileHeaderActions({ serverName, connStatus, isLan, chi
           <EyeOff size={19} aria-hidden="true" />
         </span>
       )}
-      <MobileRewindRing />
-      <MobileLiveButton />
-      {children}
+      {!local && <MobileRewindRing />}
+      {!local && <MobileLiveButton />}
+      {!local && children}
       <button
         type="button"
         className="mobile-round-btn"

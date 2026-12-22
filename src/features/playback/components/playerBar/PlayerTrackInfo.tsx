@@ -29,7 +29,7 @@ import {
 } from '@/features/playback/store/playerBarLayoutStore';
 import { ownedOverrideValue } from '@/lib/util/ownedEntityKey';
 import { useOfflineBrowseContext } from '@/features/offline';
-import { offlineActionPolicy } from '@/features/offline';
+import { useOfflineActionPolicy } from '@/features/offline';
 import { buildAlbumDetailPath, buildArtistDetailPath } from '@/lib/navigation/detailServerScope';
 import { prepareTransientUiOpen } from '@/lib/dom/transientUi';
 import { useShowStarRatings } from '@/store/starRatings';
@@ -103,7 +103,7 @@ export function PlayerTrackInfo({
     ? currentTrack?.album
     : undefined;
   const offlineBrowseActive = useOfflineBrowseContext().active;
-  const playerPolicy = offlineActionPolicy('playerBar', offlineBrowseActive);
+  const playerPolicy = useOfflineActionPolicy('playerBar', offlineBrowseActive);
 
   return (
     <div className="player-track-info">

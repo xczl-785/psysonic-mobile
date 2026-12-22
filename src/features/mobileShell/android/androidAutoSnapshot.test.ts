@@ -44,6 +44,15 @@ describe('buildCarSnapshot', () => {
     for (const key of Object.keys(shown)) delete shown[key];
   });
 
+  it('does not copy native originals into a cold player or emit a server fallback', async () => {
+    lists.tabs = { sections:[{ header:'', grid:false, items:[row('album|srv|a1', true)] }] };
+    lists['album|srv|a1'] = { sections:[] };
+    shown['album|srv|a1'] = [{ ...track('native'), serverId:'local-12345678-1234-1234-1234-123456789abc' }];
+    const snapshot=await buildCarSnapshot();
+    expect(snapshot.plays['album|srv|a1']).toEqual([]);
+    expect(JSON.stringify(snapshot)).not.toContain('stream?id=native');
+  });
+
   it('walks the lists the car opens, keeps the tracks they play and drops rows the copy cannot answer', async () => {
     lists.tabs = { sections: [{ header: '', grid: false, items: [row('home', true), row('library', true)] }] };
     lists.home = {

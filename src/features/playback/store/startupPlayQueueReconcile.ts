@@ -1,3 +1,4 @@
+import { findServerByIdOrIndexKey } from '@/lib/server/serverLookup';
 import { fetchPlayQueueForServer, type PlayQueueResult } from '@/lib/api/subsonicPlayQueue';
 import { songToTrack } from '@/lib/media/songToTrack';
 import { profileIdFromQueueRef } from '@/lib/media/trackServerScope';
@@ -89,7 +90,8 @@ export async function reconcileStartupPlayQueues(): Promise<StartupQueueReconcil
   if (!isPlayQueueSyncEnabled()) return 'kept-local';
 
   const selectedServerIds = [...new Set(useAuthStore.getState().libraryBrowseServerIds.filter(Boolean))];
-  if (selectedServerIds.length === 0) return 'kept-local';
+  if (selectedServerIds.length === 0
+    || selectedServerIds.some(id => findServerByIdOrIndexKey(id)?.kind === 'local')) return 'kept-local';
 
   const snapshot = takeLocalSnapshot();
   if (snapshot.currentRadioId) return 'kept-local';

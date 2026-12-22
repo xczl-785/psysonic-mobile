@@ -1,3 +1,4 @@
+import { isNativeLocalSourceKey } from '@/lib/media/nativeLocalSource';
 import { buildOriginalStreamUrlForServer } from '@/lib/api/subsonicStreamUrl';
 import {
   getPlaybackCacheServerKey,
@@ -71,6 +72,7 @@ function scheduleEvictAfterPreviousGrace(): void {
 export function scheduleHotCachePrefetchForTrack(track: { id: string; suffix?: string }, serverId: string | null): void {
   const auth = useAuthStore.getState();
   if (!auth.isLoggedIn || !auth.hotCacheEnabled || !serverId) return;
+  if (isNativeLocalSourceKey(serverId)) return;
   if (hasLocalPersistentPlaybackBytes(track.id, serverId)) return;
   if (hotCacheEntrySatisfiesOriginalRequirement(track.id, serverId)) return;
   enqueueJobs([{ trackId: track.id, serverId, suffix: track.suffix || 'mp3' }]);
@@ -80,6 +82,7 @@ function enqueueJobs(jobs: PrefetchJob[]) {
   const seen = new Set(pendingQueue.map(j => `${j.serverId}:${j.trackId}`));
   let merged = 0;
   for (const j of jobs) {
+    if (isNativeLocalSourceKey(j.serverId)) continue;
     const k = `${j.serverId}:${j.trackId}`;
     if (seen.has(k)) continue;
     seen.add(k);

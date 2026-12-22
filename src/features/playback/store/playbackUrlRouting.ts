@@ -1,3 +1,4 @@
+import { isNativeLocalTrackUrl } from '@/lib/media/nativeLocalSource';
 import { findLocalPlaybackUrl } from '@/store/localPlaybackResolve';
 import { resolvePlaybackUrl, type PlaybackSourceKind } from '@/features/playback/utils/playback/resolvePlaybackUrl';
 import { resolveServerIdForIndexKey } from '@/lib/server/serverLookup';
@@ -17,11 +18,12 @@ import { sameQueueTrackId } from '@/features/playback/utils/playback/queueIdenti
 let lastOpenedWithHttpTrackId: string | null = null;
 
 export function recordEnginePlayUrl(trackId: string, url: string): void {
-  lastOpenedWithHttpTrackId = url.startsWith('psysonic-local://') ? null : trackId;
+  lastOpenedWithHttpTrackId = (url.startsWith('psysonic-local://') || isNativeLocalTrackUrl(url)) ? null : trackId;
 }
 
 /** Matches `playTrack` / PlayerBar: stream vs hot-cache vs offline file from resolved `audio_play` URL. */
 export function playbackSourceHintForResolvedUrl(trackId: string, serverId: string, url: string): PlaybackSourceKind {
+  if (isNativeLocalTrackUrl(url)) return 'local';
   if (!url.startsWith('psysonic-local://')) return 'stream';
   const profileId = resolveServerIdForIndexKey(serverId) || serverId;
   return findLocalPlaybackUrl(trackId, profileId, 'library') ? 'offline' : 'hot';

@@ -16,6 +16,7 @@ export function useMobileNavItems(excludeRoutes: ReadonlySet<string>): {
   items: NavItemMeta[];
   hasOfflineContent: boolean;
 } {
+  const local = useAuthStore(s=>s.servers.some(server=>server.id===s.activeServerId && server.kind==='local'));
   const sidebarItems = useSidebarStore(s => s.items);
   const randomNavMode = useAuthStore(s => s.randomNavMode);
   const offlineCtx = useReactiveOfflineBrowseContext();
@@ -27,6 +28,7 @@ export function useMobileNavItems(excludeRoutes: ReadonlySet<string>): {
 
   const items = sidebarItems
     .filter(cfg => {
+      if(local && ['favorites','playlists','shared','mostPlayed','radio','deviceSync','statistics'].includes(cfg.id)) return false;
       if (!cfg?.visible) return false;
       const item = ALL_NAV_ITEMS[cfg.id];
       if (!item) return false;
@@ -49,5 +51,6 @@ export function useMobileNavItems(excludeRoutes: ReadonlySet<string>): {
     })
     .map(cfg => ALL_NAV_ITEMS[cfg.id]);
 
-  return { items, hasOfflineContent: offlineCtx.capabilities.manualPins };
+  if(local && !items.some(item=>item.to==='/folders') && !excludeRoutes.has('/folders')) items.push(ALL_NAV_ITEMS.folderBrowser);
+  return { items, hasOfflineContent: !local && offlineCtx.capabilities.manualPins };
 }

@@ -1,3 +1,5 @@
+import { useAuthStore } from '@/store/authStore';
+
 export type OfflineSurface =
   | 'albumDetail'
   | 'artistDetail'
@@ -56,4 +58,10 @@ const READ_ONLY_MUTATIONS: OfflineActionPolicy = {
 export function offlineActionPolicy(_surface: OfflineSurface, active: boolean): OfflineActionPolicy {
   if (!active) return ALLOW_ALL;
   return READ_ONLY_MUTATIONS;
+}
+
+/** Local sources are browsable while disconnected but do not have a remote write target. */
+export function useOfflineActionPolicy(surface: OfflineSurface, offline: boolean): OfflineActionPolicy {
+  const local = useAuthStore(s => s.servers?.some(server => server.id === s.activeServerId && server.kind === 'local') === true);
+  return offlineActionPolicy(surface, offline || local);
 }

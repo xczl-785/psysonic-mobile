@@ -132,13 +132,14 @@ export function useArtistDetailData(
   // Same lookup without the active-server fallback: this tells apart a route that names
   // its owning server from one where `serverId` is only "the active server" standing in.
   const routeServerId = readDetailServerId(searchParams, null);
+  const localSource = useAuthStore(s => s.servers?.some(profile => profile?.id === serverId && profile.kind === 'local'));
   const favoritesOfflineEnabled = useAuthStore(s => s.favoritesOfflineEnabled);
   const { status: connStatus } = useConnectionStatus();
   const libraryBrowseScopeVersion = useAuthStore(s => s.libraryBrowseScopeVersion);
   const browseScope = getLibraryBrowseScope();
   const offlineBrowseActive = useOfflineBrowseContext().active && !!serverId;
   const preferLocalBytesOnly = offlineBrowseActive && offlineLocalBrowseEnabled(serverId);
-  const preferLocalArtist = preferLocalBytesOnly
+  const preferLocalArtist = localSource || preferLocalBytesOnly
     || (connStatus === 'disconnected' && favoritesOfflineEnabled && !!serverId);
 
   const [artist, setArtist] = useState<SubsonicArtist | null>(null);

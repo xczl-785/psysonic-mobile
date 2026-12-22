@@ -40,6 +40,7 @@ pub mod label_tags;
 pub mod label_tags_backfill;
 pub mod library_readiness;
 pub mod live_search;
+pub mod local_source;
 pub mod lossless_albums;
 pub mod lossless_formats;
 pub mod mainstage_browse;

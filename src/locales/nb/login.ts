@@ -1,4 +1,9 @@
 export const login = {
+  localLibraryScanFailed: "Skanning mislyktes",
+  localLibrary: "Lokalt bibliotek",
+  useLocalLibrary: "Bruk lokalt bibliotek",
+  scanningLocalLibrary: "Skanner…",
+  reservedServerAddress: "Denne adressen er reservert for det lokale biblioteket.",
   serverName: 'Tjenernavn (valgfritt)',
   serverNamePlaceholder: 'Mitt mediabibliotek',
   serverUrl: 'Tjener-URL',

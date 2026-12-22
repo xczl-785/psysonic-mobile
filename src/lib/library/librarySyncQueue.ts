@@ -1,3 +1,4 @@
+import { findServerByIdOrIndexKey } from '@/lib/server/serverLookup';
 import {
   libraryGetStatus,
   librarySyncStart,
@@ -210,6 +211,7 @@ export function enqueueLibrarySync(args: {
   serverId: string;
   kind: LibrarySyncQueueKind;
 }): Promise<void> {
+  if (findServerByIdOrIndexKey(args.serverId)?.kind === 'local') return Promise.resolve();
   logQueue(`enqueue ${args.serverId}`, args.serverId, args.kind);
   const matching = queue.filter(item => item.serverId === args.serverId);
   const pending = matching.find(item => item !== activeItem);
@@ -251,6 +253,7 @@ export function clearPendingLibrarySync(serverId: string): number {
 
 /** Skip enqueue when the local index is already complete. */
 export async function queueInitialSyncIfNeeded(serverId: string): Promise<void> {
+  if (findServerByIdOrIndexKey(serverId)?.kind === 'local') return;
   try {
     const status = await libraryGetStatus(serverId);
     if (status.syncPhase === 'initial_sync') return;

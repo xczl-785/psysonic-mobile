@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/store/authStore';
 import { useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Disc3, Library, ListMusic, Orbit as OrbitIcon, Search } from 'lucide-react';
@@ -28,6 +29,7 @@ export default function MobileTabBar() {
   const { pathname } = useLocation();
   useRecordMobileTab();
   const active = useMobileActiveTab();
+  const local=useAuthStore(s=>s.servers.some(server=>server.id===s.activeServerId && server.kind==='local'));
   const orbitLive = useOrbitStore(s => s.role !== null && s.phase === 'active');
   // Host: guest suggestions waiting for approval, shown on the tab wherever you are.
   const pendingApprovals = useOrbitPendingApprovalCount();
@@ -50,7 +52,7 @@ export default function MobileTabBar() {
   return (
     <div className="mobile-tabbar" data-visualizer-overlay-exempt="shell">
       <nav className="mobile-tabbar__tabs mobile-glass">
-        {TABS.map(({ id, icon: Icon, labelKey }) => (
+        {TABS.filter(tab=>!local || (tab.id!=='orbit' && tab.id!=='playlists')).map(({ id, icon: Icon, labelKey }) => (
           <button
             key={id}
             type="button"

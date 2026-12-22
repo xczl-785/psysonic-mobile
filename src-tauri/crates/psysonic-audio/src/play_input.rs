@@ -144,6 +144,40 @@ pub(super) async fn select_play_input(
         return Ok(Some(PlayInput::Bytes(d)));
     }
 
+    if crate::native_local_input::is_native(ctx.url) {
+        let (reader, hint) = crate::native_local_input::open_native(app, ctx.url)?;
+        if let Some(seed_id) = ctx.cache_id_for_tasks {
+            let (sid, priority) =
+                prepare_playback_analysis(app, state, ctx.server_id, seed_id, None);
+            if let Ok((seed, _)) = crate::native_local_input::open_native(app, ctx.url) {
+                if let Some(prepared) = super::analysis_dispatch::prepare_native_analysis(
+                    seed,
+                    TrackAnalysisOrigin::LocalFilePlayback,
+                ) {
+                    super::analysis_dispatch::spawn_track_analysis_prepared_file(
+                        app.clone(),
+                        TrackAnalysisOrigin::LocalFilePlayback,
+                        sid,
+                        seed_id.to_string(),
+                        prepared,
+                        None,
+                        priority,
+                        Some((ctx.gen, state.generation.clone())),
+                        None,
+                    );
+                }
+            }
+        }
+        return Ok(Some(PlayInput::SeekableMedia {
+            reader: Box::new(crate::native_local_input::NativeMedia(reader)),
+            format_hint: Some(hint),
+            tag: "authorized-original",
+            download_control: None,
+            random_access: true,
+            mp4_probe_gate: None,
+            superseded: None,
+        }));
+    }
     let stream_cache_hit = {
         let streamed = state.stream_completed_cache.lock().unwrap();
         streamed

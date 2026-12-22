@@ -1,3 +1,4 @@
+import { isLocalSourceKey } from '@/lib/server/serverBaseUrl';
 /**
  * ⚠️ Android territory. What Android Auto can show and play while Psysonic is closed.
  *
@@ -110,11 +111,12 @@ function slimTrack(track: Track): Track {
 
 function snapshotTrack(track: Track, covers: Map<string, string>, serverKey?: string): CarSnapshotTrack {
   const sid = serverKey || playbackCacheKeyForTrack(track);
-  const url = track.directStreamUrl ?? resolvePlaybackUrl(track.id, sid);
+  const local = isLocalSourceKey(sid) || isLocalSourceKey(track.serverId ?? '');
+  const url = local ? "" : (track.directStreamUrl ?? resolvePlaybackUrl(track.id,sid));
   return {
     track: slimTrack(track),
     url,
-    stream: url.startsWith('psysonic-local://') ? buildStreamUrlForServer(sid, track.id) : url,
+    stream: local ? '' : url.startsWith('psysonic-local://') ? buildStreamUrlForServer(sid, track.id) : url,
     cover: covers.get(track.albumId) ?? '',
   };
 }
@@ -189,22 +191,23 @@ export async function buildCarSnapshot(): Promise<CarSnapshot> {
     }
   }
   const covers = coversFromLists(snapshot.lists);
+  const coldPlayable = <T extends {url:string}>(entries:T[]) => entries.every(entry=>!!entry.url) ? entries : [];
   for (const node of Object.keys(snapshot.lists)) {
     const tracks = carPlayShownTracks(node);
-    if (tracks?.length) snapshot.plays[node] = tracks.map(track => snapshotTrack(track, covers));
+    if (tracks?.length) snapshot.plays[node] = coldPlayable(tracks.map(track => snapshotTrack(track, covers)));
   }
   for (const node of playRows) {
     const kind = kindOf(node);
     const [first] = partsOf(node);
     if ((kind === 'random' || kind === 'luckymix') && !snapshot.plays.random) {
       const mix = await carPlayRandomMixTracks().catch(() => []);
-      snapshot.plays.random = mix.map(track => snapshotTrack(track, covers));
+      snapshot.plays.random = coldPlayable(mix.map(track => snapshotTrack(track, covers)));
     } else if (kind === 'favplay' && !snapshot.plays.favorites) {
       const favorites = await carPlayFavoriteTracks().catch(() => []);
-      snapshot.plays.favorites = favorites.map(track => snapshotTrack(track, covers));
+      snapshot.plays.favorites = coldPlayable(favorites.map(track => snapshotTrack(track, covers)));
     } else if (kind === 'offline') {
       const offline = await carPlayOfflineTracks(Number(first)).catch(() => null);
-      if (offline) snapshot.plays[node] = offline.tracks.map(track => snapshotTrack(track, covers, offline.serverKey));
+      if (offline) snapshot.plays[node] = coldPlayable(offline.tracks.map(track => snapshotTrack(track, covers, offline.serverKey)));
     } else if (kind === 'radio') {
       const station = carPlayShownStation(Number(first));
       if (station?.streamUrl) snapshot.stations[first] = { name: station.name, url: station.streamUrl, image: '' };
@@ -222,6 +225,7 @@ export async function buildCarResume(): Promise<CarResume | null> {
   const { queueItems, queueIndex, currentTime, currentRadio } = usePlayerStore.getState();
   if (currentRadio || queueItems.length === 0 || queueIndex < 0) return null;
   const refs = queueItems.slice(queueIndex, queueIndex + RESUME_TRACKS);
+  if (refs.some(ref=>isLocalSourceKey(ref.serverId ?? ""))) return null;
   const tracks = refs.map(ref => ({ ref, track: resolveQueueTrack(ref) }));
   const covers = await carAlbumCoverPaths(tracks.map(({ ref, track }) => ({
     albumId: track.albumId,

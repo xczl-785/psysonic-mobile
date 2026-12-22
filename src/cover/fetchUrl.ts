@@ -1,3 +1,4 @@
+import { coverRouteForScope } from '@/lib/media/nativeArtworkIdentity';
 import {
   buildCoverArtUrl,
   buildCoverArtUrlForServer,
@@ -9,6 +10,9 @@ import type { CoverArtRef, CoverArtTier } from './types';
 
 /** Builds ephemeral getCoverArt URL — NOT a cache key */
 export function buildCoverArtFetchUrl(ref: CoverArtRef, tier: CoverArtTier): string {
+  const auth = useAuthStore.getState();
+  if (coverRouteForScope(ref, auth.getActiveServer(), id => auth.servers?.find(server => server.id === id),
+    getPlaybackServerId).kind !== 'remote') return '';
   const { fetchCoverArtId, serverScope } = ref;
   if (serverScope.kind === 'server') {
     // Scope.url is the index-stable primary URL (so storage keys keep working

@@ -62,7 +62,8 @@ export function getPlaybackIndexKey(): string {
   const activeId = activeServerProfileId() ?? '';
   if (!activeId) return '';
   const server = useAuthStore.getState().servers.find(s => s.id === activeId);
-  return server ? serverIndexKeyFromUrl(server.url) || activeId : activeId;
+  return server?.kind === 'local' ? server.id
+    : server ? serverIndexKeyFromUrl(server.url) || activeId : activeId;
 }
 
 /**

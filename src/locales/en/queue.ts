@@ -50,6 +50,7 @@ export const queue = {
   rgTrack: 'T {{db}} dB',
   rgAlbum: 'A {{db}} dB',
   rgPeak: 'Peak {{pk}}',
+  sourceLocalFile: 'Playing from original local file',
   sourceOffline: 'Playing from offline library',
   sourceHot: 'Playing from cache',
   sourceStream: 'Playing from network stream',

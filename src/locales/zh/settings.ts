@@ -1,4 +1,10 @@
 export const settings = {
+  noLocalMusicFolders: '没有音乐文件夹',
+  removeLocalMusicFolder: '从曲库移除 {{path}}',
+  addLocalMusicFolders: '添加音乐文件夹',
+  refreshLocalMusicFolders: '刷新曲库',
+  localMusicScanResult: '{{count}} 首曲目 · 跳过 {{skipped}} 个文件',
+  localMusicScanError: '无法读取所选音乐文件夹。',
   lyricsSize: '歌词大小',
   lyricsSizeIndicator: '在歌词中显示字号',
   lyricsSizeDesc: '仅影响面板和全屏播放器中的歌词。在歌词上按住 Ctrl 或 ⌘ 并滚动鼠标滚轮也可调整大小。',

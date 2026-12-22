@@ -1,4 +1,9 @@
 export const login = {
+  localLibraryScanFailed: "Сканирането не бе успешно",
+  localLibrary: "Локална библиотека",
+  useLocalLibrary: "Използване на локална библиотека",
+  scanningLocalLibrary: "Сканиране…",
+  reservedServerAddress: "Този адрес е запазен за локалната библиотека.",
   serverName: 'Име на сървър (по избор)',
   serverNamePlaceholder: 'Моят Navidrome',
   serverUrl: 'URL на сървъра',

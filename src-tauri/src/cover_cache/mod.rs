@@ -15,6 +15,8 @@ mod fetch;
 mod layout_tests;
 mod metrics;
 mod migration;
+mod native_local;
+pub(crate) use native_local::ensure_native_local_cover;
 mod peek;
 mod refit;
 #[cfg(test)]

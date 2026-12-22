@@ -1,4 +1,10 @@
 export const settings = {
+  noLocalMusicFolders: "Aucun dossier de musique",
+  removeLocalMusicFolder: "Retirer {{path}} de la bibliothèque",
+  addLocalMusicFolders: "Ajouter des dossiers de musique",
+  refreshLocalMusicFolders: "Actualiser la bibliothèque",
+  localMusicScanResult: "{{count}} titres · {{skipped}} ignorés",
+  localMusicScanError: "Impossible de lire les dossiers de musique sélectionnés.",
   lyricsSize: 'Taille des paroles',
   lyricsSizeIndicator: 'Afficher la taille dans les paroles',
   lyricsSizeDesc: 'Uniquement pour les paroles du panneau et du lecteur plein écran. Ctrl ou ⌘ + molette sur les paroles change aussi la taille.',

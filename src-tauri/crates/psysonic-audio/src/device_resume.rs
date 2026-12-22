@@ -103,7 +103,20 @@ pub(crate) async fn try_resume_after_device_change(
     //   - HTTP, fully cached → in-memory bytes (stream_completed_cache)
     //   - HTTP, spilled      → bytes read from spill file
     //   - HTTP, partial      → return false (frontend will re-fetch)
-    let play_input: PlayInput = if url.starts_with("psysonic-local://") {
+    let play_input: PlayInput = if crate::native_local_input::is_native(url) {
+        match crate::native_local_input::open_native(app, url) {
+            Ok((reader, hint)) => PlayInput::SeekableMedia {
+                reader: Box::new(crate::native_local_input::NativeMedia(reader)),
+                format_hint: Some(hint),
+                tag: "authorized-resume",
+                download_control: None,
+                random_access: true,
+                mp4_probe_gate: None,
+                superseded: None,
+            },
+            Err(_) => return ResumeOutcome::Fallback,
+        }
+    } else if url.starts_with("psysonic-local://") {
         let path = url.strip_prefix("psysonic-local://").unwrap_or(url);
         match std::fs::File::open(path) {
             Ok(file) => {

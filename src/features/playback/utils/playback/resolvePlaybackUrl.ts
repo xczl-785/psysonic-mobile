@@ -1,3 +1,4 @@
+import { nativeLocalTrackUrl } from '@/lib/media/nativeLocalSource';
 import { buildStreamUrlForServer } from '@/lib/api/subsonicStreamUrl';
 import {
   findLocalPlaybackUrl,
@@ -5,13 +6,13 @@ import {
   localPlaybackOriginalVerifiedForUrl,
 } from '@/store/localPlaybackResolve';
 import { effectiveStreamCapKbps, effectiveStreamFormat } from '@/features/playback/utils/playback/streamQualityResolve';
-import { resolveServerIdForIndexKey } from '@/lib/server/serverLookup';
+import { findServerByIdOrIndexKey, resolveServerIdForIndexKey } from '@/lib/server/serverLookup';
 import { getPlaybackCacheServerKey, getPlaybackServerId } from '@/features/playback/utils/playback/playbackServer';
 import type { Track } from '@/lib/media/trackTypes';
 import { queueTrackIdentityMatches } from '@/features/playback/utils/playback/queueIdentity';
 
 /** Same resolution order as {@link resolvePlaybackUrl} — for UI hints only. */
-export type PlaybackSourceKind = 'offline' | 'hot' | 'stream';
+export type PlaybackSourceKind = 'local' | 'offline' | 'hot' | 'stream';
 
 export { localPlaybackOriginalVerifiedForUrl };
 
@@ -55,6 +56,7 @@ export function getPlaybackSourceKind(
   enginePreloadedTrackId: string | null = null,
 ): PlaybackSourceKind {
   const profileId = resolvePlaybackProfileId(serverId);
+  if (findServerByIdOrIndexKey(profileId)?.kind === 'local') return 'local';
   if (findLocalPlaybackUrl(trackId, profileId, 'library')) return 'offline';
   if (findLocalPlaybackUrl(trackId, profileId, 'favorite-auto')) return 'offline';
   if (findLocalPlaybackUrl(trackId, profileId, 'ephemeral')) return 'hot';
@@ -73,6 +75,11 @@ export function getPlaybackSourceKind(
 export function resolvePlaybackUrl(trackId: string, serverId?: string): string {
   const cacheKey = serverId && serverId.length > 0 ? serverId : getPlaybackCacheServerKey();
   const profileId = resolvePlaybackProfileId(cacheKey);
+  const profile = findServerByIdOrIndexKey(profileId);
+  if (profile?.kind === 'local') {
+    // Never construct a remote stream URL for local catalog identity.
+    return nativeLocalTrackUrl(profile.id, trackId) ?? 'psysonic-library-local://';
+  }
   const pinned = findLocalPlaybackUrl(trackId, profileId, 'library');
   if (pinned) return pinned;
   const favorites = findLocalPlaybackUrl(trackId, profileId, 'favorite-auto');

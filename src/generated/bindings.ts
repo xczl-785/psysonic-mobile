@@ -4,6 +4,15 @@ import { invoke as __TAURI_INVOKE } from "@tauri-apps/api/core";
 
 /** Commands */
 export const commands = {
+	localLibraryRefresh: (serverKey: string, roots: string[]) => typedError<LocalScanResult, string>(__TAURI_INVOKE("local_library_refresh", { serverKey, roots })),
+	localLibraryChooseRoot: () => typedError<string[], string>(__TAURI_INVOKE("local_library_choose_root")),
+	localLibraryLyrics: (serverKey: string, trackId: string) => typedError<string | null, string>(__TAURI_INVOKE("local_library_lyrics", { serverKey, trackId })),
+	localLibraryDirectory: (serverKey: string, rootId: string, relativeDir: string) => typedError<LocalDirectory, string>(__TAURI_INVOKE("local_library_directory", { serverKey, rootId, relativeDir })),
+	localLibraryTrackDirectory: (serverKey: string, trackId: string) => typedError<{
+	rootId: string,
+	relativeDir: string,
+} | null, string>(__TAURI_INVOKE("local_library_track_directory", { serverKey, trackId })),
+	localLibraryCover: (serverKey: string, entityId: string, cacheEntityId: string, tier: number) => typedError<CoverCacheEnsureResult, string>(__TAURI_INVOKE("local_library_cover", { serverKey, entityId, cacheEntityId, tier })),
 	greet: (name: string) => __TAURI_INVOKE<string>("greet", { name }),
 	/**  Adds the PNG at `path` to the photo library (iOS only). */
 	saveImageToPhotos: (path: string) => typedError<null, string>(__TAURI_INVOKE("save_image_to_photos", { path })),
@@ -1896,6 +1905,56 @@ export type LibraryTrackProbeResult = {
 	size: number,
 	layoutFingerprint: string,
 	exists: boolean,
+};
+
+export type LocalDirectory = {
+	directories: LocalDirectoryChild[],
+	tracks: LocalDirectoryTrack[],
+};
+
+export type LocalDirectoryArtist = {
+	name: string,
+	id: string,
+};
+
+export type LocalDirectoryChild = {
+	path: string,
+	name: string,
+};
+
+/**  Playback metadata only. Do not expose the original filesystem path. */
+export type LocalDirectoryTrack = {
+	id: string,
+	title: string,
+	artist: string | null,
+	artistId: string | null,
+	artists: LocalDirectoryArtist[] | null,
+	album: string,
+	albumId: string,
+	coverArt: string,
+	duration: number,
+	track: number | null,
+	year: number | null,
+	bitRate: number | null,
+	suffix: string,
+	genre: string | null,
+};
+
+export type LocalFolder = {
+	id: string,
+	name: string,
+	path: string,
+};
+
+export type LocalScanResult = {
+	folders: LocalFolder[],
+	trackCount: number,
+	skippedCount: number,
+};
+
+export type LocalTrackDirectory = {
+	rootId: string,
+	relativeDir: string,
 };
 
 export type LocalTrackDownloadResult = {

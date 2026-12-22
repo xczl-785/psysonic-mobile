@@ -64,8 +64,19 @@ struct StreamProvenanceEvent {
 pub(crate) type GenerationGuard = (u64, Arc<AtomicU64>);
 
 pub(crate) struct PreparedTrackAnalysisFile {
-    file: std::fs::File,
+    file: psysonic_core::local_media::AuthorizedReader,
     file_len: u64,
+}
+
+pub(crate) fn prepare_native_analysis(
+    reader: psysonic_core::local_media::AuthorizedReader,
+    origin: TrackAnalysisOrigin,
+) -> Option<PreparedTrackAnalysisFile> {
+    let file_len = reader.len();
+    (file_len <= max_bytes_for_dispatch(origin) as u64).then_some(PreparedTrackAnalysisFile {
+        file: reader,
+        file_len,
+    })
 }
 
 pub(crate) struct TrackAnalysisDispatchOptions<'a> {
@@ -165,7 +176,8 @@ fn provenance_from_trusted_bytes(bytes: &[u8], trusted: &str) -> StreamProvenanc
 }
 
 pub(crate) fn source_analysis_allowed(url: &str, local_original_verified: Option<bool>) -> bool {
-    !url.starts_with("psysonic-local://") || local_original_verified == Some(true)
+    !(url.starts_with("psysonic-local://") || crate::native_local_input::is_native(url))
+        || local_original_verified == Some(true)
 }
 
 fn should_fetch_trusted_original(in_cpu_pipeline: bool, plan_has_work: bool) -> bool {

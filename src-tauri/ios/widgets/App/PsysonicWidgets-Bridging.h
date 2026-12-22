@@ -5,3 +5,5 @@
 
 void psysonic_widget_command(const char *action);
 bool psysonic_widget_web_ready(void);
+
+void psysonic_local_root_selected(const char* result);

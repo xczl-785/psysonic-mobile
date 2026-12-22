@@ -205,6 +205,52 @@ fn record_oversized_trusted_analysis<R: tauri::Runtime>(
     })
 }
 
+async fn read_native_library_source<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    server_id: &str,
+    track_id: &str,
+    max_bytes: usize,
+) -> Result<AnalysisBackfillDownload, AnalysisBackfillJobError> {
+    use std::io::Read;
+    let source = app
+        .try_state::<psysonic_core::ports::LocalTrackPathQuery>()
+        .ok_or_else(|| AnalysisBackfillJobError::Terminal("native library unavailable".into()))?;
+    let path = source
+        .resolve(server_id, track_id)
+        .map_err(AnalysisBackfillJobError::Retryable)?
+        .ok_or_else(|| AnalysisBackfillJobError::Terminal("original file unavailable".into()))?;
+    let fetch_started = std::time::Instant::now();
+    let (bytes, format_hint) = tauri::async_runtime::spawn_blocking(move || {
+        let mut bytes = Vec::new();
+        let file = std::fs::File::open(&path)
+            .map_err(|_| AnalysisBackfillJobError::Terminal("original file unavailable".into()))?;
+        file.take(max_bytes.saturating_add(1) as u64)
+            .read_to_end(&mut bytes)
+            .map_err(|_| {
+                AnalysisBackfillJobError::Retryable("failed to read original audio".into())
+            })?;
+        if bytes.len() > max_bytes {
+            return Err(AnalysisBackfillJobError::Terminal(
+                "original audio exceeds analysis size limit".into(),
+            ));
+        }
+        let format_hint = std::path::Path::new(&path)
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .map(str::to_lowercase);
+        Ok((bytes, format_hint))
+    })
+    .await
+    .map_err(|err| AnalysisBackfillJobError::Retryable(err.to_string()))??;
+    Ok(AnalysisBackfillDownload {
+        bytes,
+        format_hint,
+        fetch_ms: fetch_started.elapsed().as_millis() as u64,
+        trusted_revision: None,
+        trusted_fetch_permit: None,
+    })
+}
+
 pub(in crate::analysis_runtime) async fn analysis_backfill_download<R: tauri::Runtime>(
     app: &tauri::AppHandle<R>,
     server_id: &str,
@@ -212,6 +258,14 @@ pub(in crate::analysis_runtime) async fn analysis_backfill_download<R: tauri::Ru
     url: &str,
     max_bytes: usize,
 ) -> Result<AnalysisBackfillDownload, AnalysisBackfillJobError> {
+    if let Some(locator) = url.strip_prefix("psysonic-library-local://") {
+        if locator.split_once('/') != Some((server_id, track_id)) {
+            return Err(AnalysisBackfillJobError::Terminal(
+                "native locator scope mismatch".into(),
+            ));
+        }
+        return read_native_library_source(app, server_id, track_id, max_bytes).await;
+    }
     let operation_generation = next_trusted_generation();
     let registry = app
         .try_state::<Arc<ServerHttpRegistry>>()

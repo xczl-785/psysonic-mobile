@@ -19,7 +19,8 @@ export function useServerCapabilitiesProbe(): void {
   const setEntityRatingSupport = useAuthStore(s => s.setEntityRatingSupport);
 
   useEffect(() => {
-    if (!isLoggedIn || !activeServerId) return;
+    if (!isLoggedIn || !activeServerId
+      || useAuthStore.getState().getActiveServer()?.kind === 'local') return;
     const serverAtStart = activeServerId;
     let cancelled = false;
     (async () => {
@@ -37,7 +38,8 @@ export function useServerCapabilitiesProbe(): void {
   }, [isLoggedIn, activeServerId, setEntityRatingSupport]);
 
   useEffect(() => {
-    if (!isLoggedIn || !activeServerId) return;
+    if (!isLoggedIn || !activeServerId
+      || useAuthStore.getState().getActiveServer()?.kind === 'local') return;
     void cleanupOrphanedOrbitPlaylists();
   }, [isLoggedIn, activeServerId]);
 }

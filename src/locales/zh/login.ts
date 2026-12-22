@@ -1,4 +1,9 @@
 export const login = {
+  localLibraryScanFailed: '扫描失败',
+  localLibrary: '本地曲库',
+  useLocalLibrary: '使用本地曲库',
+  scanningLocalLibrary: '扫描中…',
+  reservedServerAddress: '此地址保留给本地曲库。',
   serverName: '服务器名称（可选）',
   serverNamePlaceholder: '我的 Navidrome',
   serverUrl: '服务器地址',

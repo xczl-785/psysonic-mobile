@@ -1,8 +1,8 @@
 import type { ServerProfile } from '@/store/authStoreTypes';
 
 /** Normalized Subsonic root URL for a server profile (same shape as `getBaseUrl`). */
-export function serverProfileBaseUrl(server: Pick<ServerProfile, 'url'>): string {
-  if (!server.url) return '';
+export function serverProfileBaseUrl(server: Pick<ServerProfile, 'url' | 'kind'>): string {
+  if (server.kind === 'local' || !server.url) return '';
   const base = server.url.startsWith('http') ? server.url : `http://${server.url}`;
   return base.replace(/\/$/, '');
 }
@@ -13,6 +13,17 @@ export function serverIndexKeyFromUrl(urlRaw: string): string {
   return base.replace(/^https?:\/\//, '');
 }
 
-export function serverIndexKeyForProfile(server: Pick<ServerProfile, 'url'>): string {
-  return serverIndexKeyFromUrl(server.url);
+const LOCAL_SOURCE_KEY = /^local-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+
+export function isLocalSourceKey(value: string): boolean {
+  return LOCAL_SOURCE_KEY.test(value);
+}
+
+/** Reserve the exact storage namespace when admitting new remote profiles. */
+export function usesReservedLocalSourceAddress(address: string): boolean {
+  return isLocalSourceKey(serverIndexKeyFromUrl(address.trim()));
+}
+
+export function serverIndexKeyForProfile(server: Pick<ServerProfile, 'url' | 'kind'> & Partial<Pick<ServerProfile, 'id'>>): string {
+  return server.kind === 'local' ? server.id ?? '' : serverIndexKeyFromUrl(server.url);
 }

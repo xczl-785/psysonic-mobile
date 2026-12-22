@@ -1,3 +1,4 @@
+import { isNativeLocalSourceKey } from '@/lib/media/nativeLocalSource';
 /**
  * Gapless queue advance: Rust already switched the audio source — update JS
  * store + side-effects without calling `playTrack` / `audio_play`.
@@ -136,6 +137,7 @@ function applyGaplessSuccessorUi(
   void refreshLoudnessForTrack(analysisRef);
   usePlayerStore.getState().updateReplayGainForCurrentTrack();
 
+  if (isNativeLocalSourceKey(switchServerId)) return;
   playbackReportStart(nextTrack.id, playbackProfileIdForTrack(nextTrack, switchRef));
   const runtime = getMusicNetworkRuntimeOrNull();
   const nextArtists = structuredArtistNames(nextTrack.artists);

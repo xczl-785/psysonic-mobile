@@ -1,4 +1,10 @@
 export const settings = {
+  noLocalMusicFolders: "Няма музикални папки",
+  removeLocalMusicFolder: "Премахване на {{path}} от библиотеката",
+  addLocalMusicFolders: "Добавяне на музикални папки",
+  refreshLocalMusicFolders: "Обновяване на библиотеката",
+  localMusicScanResult: "{{count}} песни · {{skipped}} пропуснати",
+  localMusicScanError: "Избраните музикални папки не могат да бъдат прочетени.",
   lyricsSize: 'Размер на текста на песента',
   lyricsSizeIndicator: 'Показвай размера в текста на песента',
   lyricsSizeDesc: 'Само за текста в панела и плейъра на цял екран. Ctrl или ⌘ + колелцето на мишката върху текста също променя размера.',

@@ -17,6 +17,7 @@ export async function syncServerHttpContextForProfile(
   server: ServerProfile,
   identity = identitySource()[server.id],
 ): Promise<void> {
+  if (server.kind === 'local') return;
   const wire = serverHttpContextWireForProfile(server, identity);
   const res = await commands.serverHttpContextSync(wire);
   if (res.status === 'error') throw new Error(res.error);
@@ -28,7 +29,8 @@ export async function syncAllServerHttpContexts(
 ): Promise<void> {
   if (servers.length === 0) return;
   const res = await commands.serverHttpContextSyncAll(
-    servers.map(server => serverHttpContextWireForProfile(server, identities[server.id])),
+    servers.filter(server => server.kind !== 'local')
+      .map(server => serverHttpContextWireForProfile(server, identities[server.id])),
   );
   if (res.status === 'error') throw new Error(res.error);
 }

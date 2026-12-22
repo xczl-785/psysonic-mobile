@@ -11,7 +11,7 @@
 
 ### AUD-01: 共享分析与原件判定
 
-音频 crate 接入 Symphonia 和 lofty；本地文件分析打开 PathBuf，已有 local_original_verified 区分可信本地原件与缓存/转码。该机制不自动赋予任意 content URI 文件访问权。
+音频 crate 接入 Symphonia 和 lofty；已有缓存文件分析打开 PathBuf；本地原件通过授权可寻址原件句柄进入共享音频管线，已有 local_original_verified 区分可信本地原件与缓存/转码。该机制不自动赋予任意 content URI 文件访问权。
 
 **Evidence**:
 - 实现或配置：`src-tauri/crates/psysonic-audio/Cargo.toml`
@@ -38,6 +38,9 @@
 - 实现或配置：`src/features/mobileShell/components/MobileAudioOptionsSheet.tsx`
 - 实现或配置：`src/features/mobileShell/components/TransitionModeChips.tsx`
 - 测试入口（未执行）：`src/features/mobileShell/components/MobileAudioOptionsSheet.test.tsx`
+
+**Wave 1 Evidence**:
+- 实现：`src-tauri/crates/psysonic-audio/src/native_local_input.rs`、`src-tauri/src/local_library.rs`
 
 ## 核验边界
 

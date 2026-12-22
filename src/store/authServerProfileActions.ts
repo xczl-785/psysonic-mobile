@@ -6,7 +6,7 @@ import {
   invalidatePlaybackPreloads,
 } from './playbackEngineBridge';
 import { resolveServerIdForIndexKey } from '@/lib/server/serverLookup';
-import { serverProfileBaseUrl } from '@/lib/server/serverBaseUrl';
+import { serverIndexKeyForProfile, serverProfileBaseUrl } from '@/lib/server/serverBaseUrl';
 import { deriveLibraryBrowseServerIdsWithFallback } from '@/lib/library/libraryBrowseScope';
 import {
   emitMultiServerDebug,
@@ -69,7 +69,9 @@ export function createServerProfileActions(set: SetState, get: GetState): Pick<
 > {
   return {
     addServer: (profile) => {
-      const id = generateId();
+      const occupied = new Set(get().servers.map(serverIndexKeyForProfile));
+      let id = profile.kind === 'local' ? `local-${crypto.randomUUID()}` : generateId();
+      while (profile.kind === 'local' && occupied.has(id)) id = `local-${crypto.randomUUID()}`;
       set(s => {
         const servers = [...s.servers, { ...profile, id }];
         const libraryBrowseServerIds = deriveLibraryBrowseServerIdsWithFallback({

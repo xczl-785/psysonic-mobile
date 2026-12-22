@@ -1,4 +1,10 @@
 export const settings = {
+  noLocalMusicFolders: "Keine Musikordner",
+  removeLocalMusicFolder: "{{path}} aus der Bibliothek entfernen",
+  addLocalMusicFolders: "Musikordner hinzufügen",
+  refreshLocalMusicFolders: "Bibliothek aktualisieren",
+  localMusicScanResult: "{{count}} Titel · {{skipped}} übersprungen",
+  localMusicScanError: "Die ausgewählten Musikordner konnten nicht gelesen werden.",
   lyricsSize: 'Liedtextgröße',
   lyricsSizeIndicator: 'Größe im Liedtext anzeigen',
   lyricsSizeDesc: 'Gilt nur für Liedtexte im Panel und Vollbildplayer. Strg oder ⌘ + Mausrad über dem Liedtext ändert ebenfalls die Größe.',

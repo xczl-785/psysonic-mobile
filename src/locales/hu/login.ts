@@ -1,4 +1,9 @@
 export const login = {
+  localLibraryScanFailed: "A keresés sikertelen",
+  localLibrary: "Helyi könyvtár",
+  useLocalLibrary: "Helyi könyvtár használata",
+  scanningLocalLibrary: "Keresés…",
+  reservedServerAddress: "Ez a cím a helyi könyvtár számára van fenntartva.",
   serverName: 'Szerver neve (opcionális)',
   serverNamePlaceholder: 'Az én Navidrome-om',
   serverUrl: 'Szerver URL',

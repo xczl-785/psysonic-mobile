@@ -1,4 +1,10 @@
 export const settings = {
+  noLocalMusicFolders: "Nincsenek zenei mappák",
+  removeLocalMusicFolder: "{{path}} eltávolítása a könyvtárból",
+  addLocalMusicFolders: "Zenei mappák hozzáadása",
+  refreshLocalMusicFolders: "Könyvtár frissítése",
+  localMusicScanResult: "{{count}} szám · {{skipped}} kihagyva",
+  localMusicScanError: "A kiválasztott zenei mappák nem olvashatók.",
   lyricsSize: 'Dalszöveg mérete',
   lyricsSizeIndicator: 'Méret megjelenítése a dalszövegben',
   lyricsSizeDesc: 'Csak a panel és a teljes képernyős lejátszó dalszövegére vonatkozik. A dalszöveg felett a Ctrl vagy ⌘ + egérgörgő is módosítja a méretet.',

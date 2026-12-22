@@ -1,3 +1,4 @@
+import { isLocalSourceKey } from '@/lib/server/serverBaseUrl';
 import {
   getSimilarSongs2ForServer,
   getTopSongsForServer,
@@ -27,7 +28,7 @@ export async function buildInfiniteQueueCandidates(
   existingIdentities: Set<string>,
   count = 5,
 ): Promise<Track[]> {
-  if (!serverId) return [];
+  if (!serverId || isLocalSourceKey(serverId)) return [];
   const RANDOM_TOPUP_BATCH_SIZE = Math.max(10, count * 2);
   const RANDOM_TOPUP_MAX_BATCHES = 8;
   const artistId = seedTrack?.artistId?.trim() || null;

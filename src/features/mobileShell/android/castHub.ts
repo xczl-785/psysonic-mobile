@@ -1,3 +1,4 @@
+import { isLocalSourceKey } from '@/lib/server/serverBaseUrl';
 import { isDebugLoggingModeActive } from '@/lib/perf/debugLoggingMode';
 import { frontendDebugLog } from '@/lib/api/debugLog';
 import { isInOrbitSession } from '@/store/orbitRuntime';
@@ -124,7 +125,7 @@ export function startCastHub() {
   }
   function loadIndex(index: number) {
     const track = castQueue[index];
-    if (!track) return;
+    if (!track || isLocalSourceKey(track.serverId ?? '')) return;
     queueIndex = index;
     confirmedPosition = 0;
     song = { albumId: track.albumId, coverArt: track.coverArt, album: track.album, trackId: track.id, title: track.title, artist: track.artist, durationSec: track.duration, positionSec: 0 };
@@ -136,6 +137,7 @@ export function startCastHub() {
   };
   const unregisterSelection = registerCastTrackSelection((track, queue, index) => {
     const route = googleCast.getState().routeId;
+    if (isLocalSourceKey(track.serverId ?? '')) return false;
     if (!route || yielding || (selecting && route !== target)) return false;
     target = route;
     const tracks = queue?.length ? queue : castQueue;

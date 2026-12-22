@@ -1,3 +1,5 @@
+import { isLocalSourceKey } from '@/lib/server/serverBaseUrl';
+import { isNavigatorOfflineHint } from '@/lib/network/navigatorOnlineHint';
 import { getLyricsSelectionBySongId } from '@/lib/api/subsonicLyrics';
 import type { Track } from '@/lib/media/trackTypes';
 import { useCallback, useEffect, useState } from 'react';
@@ -50,12 +52,12 @@ export interface UseLyricsResult {
 
 export function useLyrics(currentTrack: Track | null): UseLyricsResult {
   const lyricsSources = useAuthStore(s => s.lyricsSources);
-  // Lyrics are fully off when no source is enabled.
-  const lyricsActive = lyricsSources.some(s => s.enabled);
   const ownerServerKey = currentTrack ? playbackCacheKeyForTrack(currentTrack) : '';
+  const native = isLocalSourceKey(ownerServerKey);
+  const lyricsActive = native || lyricsSources.some(s => s.enabled);
   const ownerServerId = currentTrack ? playbackProfileIdForTrack(currentTrack) : '';
   const cacheKey = currentTrack ? lyricsCacheKey(ownerServerKey, currentTrack.id) : '';
-  const cached = (currentTrack && lyricsActive) ? lyricsCache.get(cacheKey) : undefined;
+  const cached = (currentTrack && lyricsActive && !native) ? lyricsCache.get(cacheKey) : undefined;
 
   const [loading, setLoading]         = useState(!cached && !!currentTrack);
   const [syncedLines, setSyncedLines] = useState<LrcLine[] | null>(cached?.syncedLines ?? null);
@@ -99,7 +101,7 @@ export function useLyrics(currentTrack: Track | null): UseLyricsResult {
       return;
     }
 
-    const hit = lyricsCache.get(cacheKey);
+    const hit = native ? undefined : lyricsCache.get(cacheKey);
     if (hit) {
       setSyncedLines(hit.syncedLines);
       setWordLines(hit.wordLines);
@@ -150,17 +152,23 @@ export function useLyrics(currentTrack: Track | null): UseLyricsResult {
     // Fast path: both store lookups are synchronous; returns false immediately
     // for streaming tracks so it has zero impact on the normal fetch sequence.
     const fetchEmbedded = async (): Promise<boolean> => {
-      const localUrl =
-        useOfflineStore.getState().getLocalUrl(currentTrack.id, ownerServerKey) ??
-        useHotCacheStore.getState().getLocalUrl(currentTrack.id, ownerServerKey);
-      if (!localUrl) return false;
-
-      const prefix = 'psysonic-local://';
-      const filePath = localUrl.startsWith(prefix) ? localUrl.slice(prefix.length) : null;
-      if (!filePath) return false;
-
       try {
-        const lrcString = await commands.getEmbeddedLyrics(filePath);
+        let lrcString: string | null;
+        if (native) {
+          const result = await commands.localLibraryLyrics(ownerServerKey, currentTrack.id);
+          lrcString = result.status === 'ok' ? result.data : null;
+        } else {
+          const localUrl =
+            useOfflineStore.getState().getLocalUrl(currentTrack.id, ownerServerKey) ??
+            useHotCacheStore.getState().getLocalUrl(currentTrack.id, ownerServerKey);
+          if (!localUrl) return false;
+
+          const prefix = 'psysonic-local://';
+          const filePath = localUrl.startsWith(prefix) ? localUrl.slice(prefix.length) : null;
+          if (!filePath) return false;
+
+          lrcString = await commands.getEmbeddedLyrics(filePath);
+        }
         if (!lrcString) return false;
 
         // Embedded tags may hold Enhanced LRC, whose inline `<mm:ss.xx>` markers
@@ -170,7 +178,9 @@ export function useLyrics(currentTrack: Track | null): UseLyricsResult {
         const plain  = synced ? null : (lrcString.trim() || null);
         if (!synced && !plain) return false;
 
-        store({ syncedLines: synced, wordLines: synced ? wordLines : null, plainLyrics: plain, source: 'embedded', notFound: false });
+        const entry: CachedLyrics = { syncedLines: synced, wordLines: synced ? wordLines : null, plainLyrics: plain, source: 'embedded', notFound: false };
+        if (native) applyEntry(entry);
+        else store(entry);
         return true;
       } catch {
         return false;
@@ -259,7 +269,7 @@ export function useLyrics(currentTrack: Track | null): UseLyricsResult {
       if (await fetchEmbedded()) return;
 
       // L2: IndexedDB — re-hydrates RAM cache without a network roundtrip.
-      const persisted = await getCachedLyrics(cacheKey);
+      const persisted = native ? null : await getCachedLyrics(cacheKey);
       if (cancelled) return;
       if (persisted) {
         // Don't re-write to L2 (it's already there); just hydrate RAM + UI.
@@ -270,13 +280,13 @@ export function useLyrics(currentTrack: Track | null): UseLyricsResult {
 
       // Standard pipeline — try enabled sources in user-defined order.
       for (const src of lyricsSources) {
-        if (!src.enabled) continue;
+        if (!src.enabled || (native && (src.id === 'server' || isNavigatorOfflineHint()))) continue;
         const fn = fetchFns[src.id];
         if (!fn) continue;
         if (cancelled) return;
         if (await fn()) return;
       }
-      if (!cancelled) store({ syncedLines: null, wordLines: null, plainLyrics: null, source: null, notFound: true });
+      if (!cancelled) (native ? applyEntry : store)({ syncedLines: null, wordLines: null, plainLyrics: null, source: null, notFound: true });
     })();
 
     return () => { cancelled = true; };

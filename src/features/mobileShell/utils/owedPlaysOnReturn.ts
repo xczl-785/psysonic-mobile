@@ -18,6 +18,7 @@ async function sendOwedPlays(): Promise<void> {
   // "Downloaded music only" is on: nothing goes to the server.
   if (isDevOfflineBrowseForced()) return;
   const server = useAuthStore.getState().getActiveServer();
+  if (server?.kind === 'local') return;
   if (server) {
     const probe = await ensureConnectUrlResolved(server);
     if (isDevOfflineBrowseForced()) return;

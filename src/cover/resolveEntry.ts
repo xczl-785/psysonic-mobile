@@ -9,6 +9,7 @@
  */
 
 import type { SubsonicAlbum, SubsonicSong } from '@/lib/api/subsonicTypes';
+import { isNativeCoverEntity } from '@/lib/media/nativeArtworkIdentity';
 import { emitCoverDebug } from '@/lib/api/coverDebug';
 import type { CoverArtRef, CoverCacheKind, CoverServerScope } from './types';
 
@@ -120,6 +121,12 @@ export function resolveAlbumCoverEntry(
   const album = albumId.trim();
   if (!album) return undefined;
   let fetch = coverArtId?.trim() || album;
+  // A native album chooses a representative local-file cover server-side;
+  // don't inject Navidrome's al-…_0 syntax or oscillate the album slot.
+  if (album.startsWith('local-album-') && isNativeCoverEntity(album)) {
+    const entity = distinctDiscCovers && isNativeCoverEntity(fetch) ? fetch : album;
+    return { cacheKind: 'album', cacheEntityId: entity, fetchCoverArtId: entity };
+  }
   // Navidrome track-only libraries (no `album` row): each track carries its own
   // `mf-*` id but getCoverArt still serves album artwork. Keep one consensus mf
   // fetch per album (library backfill picks the first track) while the disk slot

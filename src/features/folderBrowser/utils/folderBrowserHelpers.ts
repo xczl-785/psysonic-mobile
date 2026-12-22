@@ -4,7 +4,7 @@ import type { Track } from '@/lib/media/trackTypes';
 import type { LibraryAlbumDto, LibraryArtistDto, LibraryTrackDto } from '@/lib/api/library/dto';
 import { coerceOpenArtistRefs } from '@/lib/api/openArtistRefs';
 
-export type ColumnKind = 'roots' | 'artists' | 'albums' | 'tracks';
+export type ColumnKind = 'roots' | 'artists' | 'albums' | 'tracks' | 'local-folder';
 export type NavPos = { colIndex: number; rowIndex: number };
 
 export type Column = {

@@ -224,6 +224,7 @@ export function useLibraryServerReachability(): void {
     const probeSelectedServers = async () => {
       for (const server of selectedProfiles) {
         if (cancelled) return;
+        if (server.kind === 'local') continue;
         const probeStartedAt = performance.now();
         emitMultiServerDebug('reachability_probe_start', {
           serverId: server.id,

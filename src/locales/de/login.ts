@@ -1,4 +1,9 @@
 export const login = {
+  localLibraryScanFailed: "Scan fehlgeschlagen",
+  localLibrary: "Lokale Bibliothek",
+  useLocalLibrary: "Lokale Bibliothek verwenden",
+  scanningLocalLibrary: "Wird gescannt…",
+  reservedServerAddress: "Diese Adresse ist für die lokale Bibliothek reserviert.",
   serverName: 'Server-Name (optional)',
   serverNamePlaceholder: 'Mein Navidrome',
   serverUrl: 'Server-URL',

@@ -1,4 +1,10 @@
 export const settings = {
+  noLocalMusicFolders: "Nessuna cartella musicale",
+  removeLocalMusicFolder: "Rimuovi {{path}} dalla libreria",
+  addLocalMusicFolders: "Aggiungi cartelle musicali",
+  refreshLocalMusicFolders: "Aggiorna libreria",
+  localMusicScanResult: "{{count}} brani · {{skipped}} ignorati",
+  localMusicScanError: "Impossibile leggere le cartelle musicali selezionate.",
   lyricsSize: 'Dimensione del testo',
   lyricsSizeIndicator: 'Mostra la dimensione nel testo',
   lyricsSizeDesc: 'Solo per i testi nel pannello e nel lettore a schermo intero. Anche Ctrl o ⌘ + rotellina sui testi ne cambia la dimensione.',

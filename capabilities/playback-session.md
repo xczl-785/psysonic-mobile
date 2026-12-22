@@ -11,7 +11,7 @@
 
 ### PLAY-01: 共享 Rust 播放
 
-psysonic-local:// 解码成磁盘文件路径，已有用途是离线及热缓存；常规播放、预载、队列逻辑与手机壳共享，并非原生 Android/iOS 播放器完全替换。
+psysonic-local:// 解码成磁盘文件路径，用于离线及热缓存；原生本地源使用 psysonic-library-local://local-UUID/local-track-ID，由独立原件读取工厂解码为授权可 seek 的句柄，不将原件路径输入缓存/网络分支；常规播放、预载、队列逻辑与手机壳共享，并非原生 Android/iOS 播放器完全替换。
 
 **Evidence**:
 - 实现或配置：`src-tauri/crates/psysonic-audio/src/play_input.rs` — `open_local_file_input`
@@ -31,13 +31,16 @@ psysonic-local:// 解码成磁盘文件路径，已有用途是离线及热缓�
 
 ### PLAY-03: 恢复与报告
 
-启动服务器队列拉取、欠交播放补送、无限队列续填均保留；触控播放器不另建一份队列状态。
+远端保留启动服务器队列拉取、欠交播放补送、无限队列续填；原生本地源不向服务器推拉队列；触控播放器不另建一份队列状态。
 
 **Evidence**:
 - 实现或配置：`src/app/hooks/useIdlePlayQueuePull.ts`
 - 实现或配置：`src/features/mobileShell/utils/owedPlaysOnReturn.ts`
 - 实现或配置：`src/features/mobileShell/utils/infiniteQueueWatch.ts`
 - 实现或配置：`src/features/playback/store/playerStore.ts`
+
+**Wave 1 Evidence**：
+- `src-tauri/crates/psysonic-audio/src/native_local_input.rs`、`src-tauri/crates/psysonic-audio/src/commands.rs`、`src/lib/media/nativeLocalSource.ts`。
 
 ## 核验边界
 

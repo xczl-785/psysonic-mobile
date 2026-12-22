@@ -209,7 +209,7 @@ export const useAuthStore = create<AuthState>()(
       getBaseUrl: () => {
         const s = get();
         const server = s.servers.find(srv => srv.id === s.activeServerId);
-        if (!server?.url) return '';
+        if (!server?.url || server.kind === 'local') return '';
         // Dual-address: read the runtime-probed connect URL from the
         // serverEndpoint cache. `null` (no probe yet — first boot, switch
         // happening right now) falls back to the normalized primary URL so

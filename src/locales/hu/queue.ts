@@ -1,4 +1,5 @@
 export const queue = {
+  sourceLocalFile: "Eredeti helyi fájl lejátszása",
   title: 'Lejátszási sor',
   modePlaylist: 'Lejátszási lista',
   modeTimeline: 'Idővonal',

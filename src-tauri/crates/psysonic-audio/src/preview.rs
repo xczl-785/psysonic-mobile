@@ -117,6 +117,7 @@ pub async fn audio_preview_play(
     app: AppHandle,
     state: State<'_, AudioEngine>,
 ) -> Result<(), String> {
+    let (url, _) = crate::native_local_input::resolve_native_local_input(&app, url, None)?;
     let (gen, prev_sink, prev_id) = {
         let _commit_guard = state.playback_commit_lock.lock().unwrap();
         (

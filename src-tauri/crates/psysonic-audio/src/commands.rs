@@ -109,6 +109,8 @@ pub async fn audio_play(
     app: AppHandle,
     state: State<'_, AudioEngine>,
 ) -> Result<(), String> {
+    let (url, local_original_verified) =
+        crate::native_local_input::resolve_native_local_input(&app, url, local_original_verified)?;
     let start_paused = start_paused.unwrap_or(false);
     let require_start_seek = require_start_seek.unwrap_or(false);
     let start_secs = start_secs.unwrap_or(0.0).max(0.0);
@@ -178,26 +180,27 @@ pub async fn audio_play(
     // Manual skip onto the gapless-pre-chained track: reuse raw bytes (no HTTP;
     // preload cache was already consumed when the chain was built). Otherwise
     // clear any stale chain metadata.
-    let reuse_chained_bytes: Option<(Vec<u8>, Option<bool>)> = if gapless && manual {
-        let mut ci = state.chained_info.lock().unwrap();
-        if ci
-            .as_ref()
-            .is_some_and(|c| same_playback_target(&c.url, &url))
-        {
-            ci.take().map(|info| {
-                (
-                    Arc::try_unwrap(info.raw_bytes).unwrap_or_else(|a| (*a).clone()),
-                    info.local_original_verified,
-                )
-            })
+    let reuse_chained_bytes: Option<(Vec<u8>, Option<bool>)> =
+        if gapless && manual && !crate::native_local_input::is_native(&url) {
+            let mut ci = state.chained_info.lock().unwrap();
+            if ci
+                .as_ref()
+                .is_some_and(|c| same_playback_target(&c.url, &url))
+            {
+                ci.take().map(|info| {
+                    (
+                        Arc::try_unwrap(info.raw_bytes).unwrap_or_else(|a| (*a).clone()),
+                        info.local_original_verified,
+                    )
+                })
+            } else {
+                *ci = None;
+                None
+            }
         } else {
-            *ci = None;
+            *state.chained_info.lock().unwrap() = None;
             None
-        }
-    } else {
-        *state.chained_info.lock().unwrap() = None;
-        None
-    };
+        };
 
     // Stop fading-out sink from previous crossfade.
     if let Some(old) = state.fading_out_sink.lock().unwrap().take() {
@@ -794,6 +797,8 @@ pub async fn audio_chain_preload(
     app: AppHandle,
     state: State<'_, AudioEngine>,
 ) -> Result<(), String> {
+    let (url, local_original_verified) =
+        crate::native_local_input::resolve_native_local_input(&app, url, local_original_verified)?;
     // Idempotent: already chained this track → nothing to do.
     {
         let chained = state.chained_info.lock().unwrap();
@@ -829,6 +834,20 @@ pub async fn audio_chain_preload(
         };
         if let Some(retained) = cached {
             retained
+        } else if crate::native_local_input::is_native(&url) {
+            let (mut reader, _) = crate::native_local_input::open_native(&app, &url)?;
+            if reader.len() > crate::stream::LOCAL_FILE_PLAYBACK_SEED_MAX_BYTES as u64 {
+                return Ok(());
+            }
+            let data = tokio::task::spawn_blocking(move || {
+                use std::io::Read;
+                let mut data = Vec::new();
+                reader.read_to_end(&mut data).map(|_| data)
+            })
+            .await
+            .map_err(|e| e.to_string())?
+            .map_err(|e| e.to_string())?;
+            (data, Some(true))
         } else if let Some(path) = url.strip_prefix("psysonic-local://") {
             (
                 tokio::fs::read(path).await.map_err(|e| e.to_string())?,

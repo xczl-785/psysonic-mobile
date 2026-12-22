@@ -22,7 +22,7 @@ function scopeKeysForServer(serverId: string): string[] {
   return [...keys];
 }
 
-function bumpOfflineLocalLibrarySyncRevision(serverIdFromEvent: string): void {
+export function bumpLibrarySyncRevision(serverIdFromEvent: string): void {
   anySyncRevision += 1;
   for (const key of scopeKeysForServer(serverIdFromEvent)) {
     syncRevisionByScope.set(key, (syncRevisionByScope.get(key) ?? 0) + 1);
@@ -80,7 +80,7 @@ function ensureOfflineLocalLibrarySyncHook(): void {
   void subscribeLibrarySyncIdle(payload => {
     if (payload.ok) {
       // Rust drains identity invalidations before publishing sync-idle.
-      bumpOfflineLocalLibrarySyncRevision(payload.serverId);
+      bumpLibrarySyncRevision(payload.serverId);
     }
   });
 }
@@ -119,5 +119,5 @@ export function resetOfflineLocalLibrarySyncRevisionForTests(): void {
 
 /** Test-only bump without going through sync-idle events. */
 export function bumpOfflineLocalLibrarySyncRevisionForTests(serverId: string): void {
-  bumpOfflineLocalLibrarySyncRevision(serverId);
+  bumpLibrarySyncRevision(serverId);
 }

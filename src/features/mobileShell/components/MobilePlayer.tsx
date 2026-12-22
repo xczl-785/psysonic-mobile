@@ -1,3 +1,4 @@
+import { isLocalSourceKey } from '@/lib/server/serverBaseUrl';
 import { useCastCover } from '../android/castCover';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router';
@@ -500,7 +501,7 @@ export default function MobilePlayer() {
                 onClick={toggleStar}
                 aria-pressed={isStarred}
                 aria-label={isStarred ? t('contextMenu.unfavorite') : t('contextMenu.favorite')}
-                disabled={!currentTrack || !!currentRadio}
+                disabled={!currentTrack || !!currentRadio || isLocalSourceKey(currentTrack.serverId ?? "")}
               >
                 <Heart size={22} fill={isStarred ? 'currentColor' : 'none'} aria-hidden="true" />
               </button>
@@ -530,7 +531,7 @@ export default function MobilePlayer() {
               >
                 <ListMusic size={22} aria-hidden="true" />
               </button>
-              {googleCast.isAvailable() && (
+              {googleCast.isAvailable() && !isLocalSourceKey(currentTrack?.serverId ?? "") && (
                 <button
                   type="button"
                   className={`mobile-footer-btn${casting ? ' is-casting' : ''}`}

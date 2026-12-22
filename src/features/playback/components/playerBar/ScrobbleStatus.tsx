@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import type { TFunction } from 'i18next';
 import { BadgeCheck, ChevronRight, RadioTower, SendHorizontal, VenetianMask } from 'lucide-react';
-import { offlineActionPolicy, useOfflineBrowseStatus } from '@/features/offline';
+import { useOfflineActionPolicy, useOfflineBrowseStatus } from '@/features/offline';
 import { usePrivateModeStore } from '@/features/privateMode';
 import { usePlayerBarAnchoredPopover } from '@/features/playback/hooks/usePlayerBarAnchoredPopover';
 import {
@@ -18,6 +18,10 @@ import { useAuthStore } from '@/store/authStore';
 
 const POPOVER_WIDTH = 280;
 
+function useNativeScrobbleHidden() {
+  return useAuthStore(s => s.servers.some(server => server.id === s.activeServerId && server.kind === 'local'));
+}
+
 function useScrobbleStatusState(t: TFunction, trackProgress: boolean) {
   const [heardPercent, setHeardPercent] = useState(() =>
     Math.round(getPlaybackProgressSnapshot().progress * 100),
@@ -30,7 +34,7 @@ function useScrobbleStatusState(t: TFunction, trackProgress: boolean) {
   const threshold = useAuthStore(s => s.scrobbleThresholdPercent);
   // Passive: the app shell already probes the server; this button must not add a probe of its own.
   const offline = useOfflineBrowseStatus();
-  const canScrobble = offlineActionPolicy('playerBar', offline).canScrobble;
+  const canScrobble = useOfflineActionPolicy('playerBar', offline).canScrobble;
 
   useEffect(() => {
     if (!trackProgress) return;
@@ -216,6 +220,7 @@ export function ScrobbleActionButton({
 }: ScrobbleActionButtonProps) {
   const { open, setOpen, toggleOpen, popStyle, btnRef, popRef } =
     usePlayerBarAnchoredPopover(POPOVER_WIDTH);
+  const native = useNativeScrobbleHidden();
   const forceButtonRef = useRef<HTMLButtonElement>(null);
   const blockedStatusRef = useRef<HTMLDivElement>(null);
   const { scrobbled, blockedReason, canScrobble, privateMode } = useScrobbleStatusState(t, false);
@@ -234,6 +239,8 @@ export function ScrobbleActionButton({
   useEffect(() => {
     if (open) (forceButtonRef.current ?? blockedStatusRef.current ?? focusablesIn(popRef.current)[0])?.focus();
   }, [blockedReason, open, popRef]);
+
+  if (native) return null;
 
   const force = () => {
     if (blockedReason == null) forceScrobbleCurrentTrack(canScrobble);
@@ -293,6 +300,8 @@ export function ScrobbleActionButton({
 export function ScrobbleMenuSection({ t, onDone }: { t: TFunction; onDone: () => void }) {
   const { blockedReason, canScrobble } = useScrobbleStatusState(t, false);
   const openSettings = useOpenScrobbleSettings(onDone);
+  const native = useNativeScrobbleHidden();
+  if (native) return null;
   return (
     <div className="player-scrobble-popover player-scrobble-popover--inline">
       <ScrobbleMenuContent

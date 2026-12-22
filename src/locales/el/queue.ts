@@ -1,4 +1,5 @@
 export const queue = {
+  sourceLocalFile: "Αναπαραγωγή αρχικού τοπικού αρχείου",
   title: 'Ουρά',
   modePlaylist: 'Λίστα Αναπαραγωγής',
   modeTimeline: 'Χρονολόγιο',

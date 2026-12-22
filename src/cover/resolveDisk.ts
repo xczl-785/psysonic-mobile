@@ -2,7 +2,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import { coverCacheEnsure } from '@/lib/api/coverCache';
 import { invalidateCacheKey } from './imageCache';
 import { getDiskSrc, rememberDiskSrc, splitPathVersion } from './diskSrcCache';
-import { coverStorageKeyFromRef } from './storageKeys';
+import { coverRoute, coverStorageKeyFromRef } from './storageKeys';
 import type { CoverArtRef, CoverArtTier } from './types';
 
 /**
@@ -30,7 +30,7 @@ export async function ensureCoverTierDiskSrc(
 
   const storageKey = coverStorageKeyFromRef(ref, tier);
   const cached = getDiskSrc(storageKey);
-  if (cached) return cached;
+  if (cached && coverRoute(ref).kind === 'remote') return cached;
 
   const result = await coverCacheEnsure(ref, tier, 'high');
   // Test the tier against the bare path.
@@ -69,7 +69,7 @@ export async function ensureCoverTierDiskBlob(
 ): Promise<Blob | null> {
   const storageKey = coverStorageKeyFromRef(ref, tier);
   const existing = getDiskSrc(storageKey);
-  if (existing) {
+  if (existing && coverRoute(ref).kind === 'remote') {
     try {
       const resp = await fetch(existing, { signal });
       if (resp.ok) return resp.blob();

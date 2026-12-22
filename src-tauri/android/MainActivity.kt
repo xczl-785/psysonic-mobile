@@ -58,6 +58,11 @@ class MainActivity : TauriActivity() {
     PsysonicGoogleCast.attach(this, webView)
     webView.addJavascriptInterface(ShellBridge(this), "PsysonicAndroidShell")
     webView.addJavascriptInterface(PsysonicFiles(applicationContext, webView, this), "PsysonicAndroidFiles")
+    webView.addJavascriptInterface(object {
+      @JavascriptInterface fun chooseLocalRoot() {
+        runOnUiThread { runCatching { PsysonicLocalLibrary.pick(this@MainActivity, 4188) }.onFailure { completeLocalRoot("") } }
+      }
+    }, "PsysonicLocalFolderPicker")
     watchMeteredNetwork(webView)
   }
 
@@ -138,6 +143,18 @@ class MainActivity : TauriActivity() {
   }
 
   private var shellWebView: WebView? = null
+  private fun completeLocalRoot(id: String) {
+    shellWebView?.evaluateJavascript("window.__psyLocalRootSelected && window.__psyLocalRootSelected(" + org.json.JSONObject.quote(id) + ")", null)
+  }
+  override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+    super.onActivityResult(requestCode, resultCode, data)
+    if (requestCode == 4188) {
+      val id = if (resultCode == RESULT_OK && data != null) runCatching {
+        PsysonicLocalLibrary.accept(applicationContext, data)
+      }.getOrDefault("") else ""
+      completeLocalRoot(id)
+    }
+  }
 
   /**
    * A sheet, menu or search is open: the back key closes it (androidBack.ts sends it an

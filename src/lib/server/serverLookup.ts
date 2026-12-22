@@ -1,6 +1,6 @@
 import { useAuthStore } from '@/store/authStore';
 import type { ServerProfile } from '@/store/authStoreTypes';
-import { serverIndexKeyForProfile, serverIndexKeyFromUrl } from '@/lib/server/serverIndexKey';
+import { serverIndexKeyForProfile } from '@/lib/server/serverIndexKey';
 
 /**
  * Pure variant for callers that already hold the server list — a React render
@@ -24,9 +24,9 @@ export function resolveServerIdForIndexKey(serverIdOrKey: string): string {
   const direct = servers.find(s => s.id === serverIdOrKey);
   if (direct) return direct.id;
   const active = servers.find(
-    s => s.id === activeServerId && serverIndexKeyFromUrl(s.url) === serverIdOrKey,
+    s => s.id === activeServerId && serverIndexKeyForProfile(s) === serverIdOrKey,
   );
   if (active) return active.id;
-  const fallback = servers.find(s => serverIndexKeyFromUrl(s.url) === serverIdOrKey);
+  const fallback = servers.find(s => serverIndexKeyForProfile(s) === serverIdOrKey);
   return fallback?.id ?? serverIdOrKey;
 }

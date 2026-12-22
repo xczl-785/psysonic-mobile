@@ -194,6 +194,7 @@ object PsysonicCarPlayer {
     radio = isRadio
     lastTrack = null
     trackStartedAt = 0
+    if (entries.any { it.optString("url").startsWith("psysonic-library-local://") || it.optString("url").isBlank() }) return false
     p.setMediaItems(entries.map { MediaItem.fromUri(uriFor(it)) }, index.coerceIn(0, entries.size - 1), positionMs)
     p.prepare()
     p.play()

@@ -68,7 +68,7 @@ export function useMusicFoldersDiscovery(): void {
       });
       return;
     }
-    const savedIds = new Set(servers.map(server => server.id));
+    const savedIds = new Set(servers.filter(server => server.kind !== 'local').map(server => server.id));
     let cancelled = false;
 
     for (const serverId of selectedServerIds) {

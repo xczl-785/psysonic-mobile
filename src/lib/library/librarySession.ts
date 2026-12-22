@@ -131,6 +131,7 @@ async function bindIndexedServerOnce(
 }
 
 export async function bindIndexedServer(server: ServerProfile): Promise<BindServerResult> {
+  if (server.kind === 'local') return 'error';
   const serverIndexKey = serverIndexKeyForProfile(server);
   const existing = bindInFlightByIndexKey.get(serverIndexKey);
   if (existing) {
@@ -200,7 +201,7 @@ export async function bootstrapAllIndexedServers(): Promise<Record<string, BindS
   const active = auth.activeServerId
     ? auth.servers.find(s => s.id === auth.activeServerId) ?? null
     : null;
-  const indexed = auth.servers.filter(s => lib.isIndexEnabled(s.id));
+  const indexed = auth.servers.filter(s => s.kind !== 'local' && lib.isIndexEnabled(s.id));
   const primaryByKey = new Map<string, ServerProfile>();
   for (const server of indexed) {
     const key = serverIndexKeyForProfile(server);

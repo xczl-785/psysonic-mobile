@@ -11,7 +11,7 @@
 
 ### ART-01: 曲库封面按来源与缓存策略
 
-封面读取途经 useCoverArt、resolveDisk、resolveEntry 和来源 key；未见原生目录相邻封面索引。
+封面读取途经 useCoverArt、resolveDisk、resolveEntry 和来源 key；本地源封面从授权原件的内嵌图片或同目录 cover/folder/front 派生；系统媒体消费应用派生封面而不是原件 URI。
 
 **Evidence**:
 - 实现或配置：`src/cover/useCoverArt.ts` — `useCoverArt`
@@ -36,6 +36,9 @@
 **Evidence**:
 - 实现或配置：`src/features/mobileShell/components/MobilePlayer.tsx` — `Scrubber`
 - 实现或配置：`src-tauri/crates/psysonic-audio/src/spectrum.rs`
+
+**Wave 1 Evidence**：
+- `src-tauri/crates/psysonic-library/src/local_source/provider.rs`、`src-tauri/src/cover_cache/native_local.rs`、`src/lib/media/nativeArtworkIdentity.ts`。
 
 ## 核验边界
 

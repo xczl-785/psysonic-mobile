@@ -4684,14 +4684,17 @@ dependencies = [
 name = "psysonic-library"
 version = "1.57.0-dev"
 dependencies = [
+ "lofty",
  "psysonic-core",
  "psysonic-integration",
  "reqwest",
  "rusqlite",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "specta",
  "tauri",
+ "tempfile",
  "tokio",
  "wiremock",
 ]
@@ -5845,6 +5848,7 @@ checksum = "38f9a30cbcbb7011f1da7d73483983bf838af123883e45f2b36ed76328df9c50"
 dependencies = [
  "paste",
  "rustc_version",
+ "serde_json",
  "specta-macros",
 ]
 

@@ -1,3 +1,5 @@
+import { invoke } from '@tauri-apps/api/core';
+import { coverRouteForScope } from '@/lib/media/nativeArtworkIdentity';
 import { commands } from '@/generated/bindings';
 import { useAuthStore } from '@/store/authStore';
 import { useThemeStore } from '@/store/themeStore';
@@ -176,12 +178,25 @@ export async function coverCachePeekBatch(
   return res.data;
 }
 
+function coverRoute(ref: CoverArtRef) {
+  const auth = useAuthStore.getState();
+  return coverRouteForScope(ref, auth.getActiveServer(), id => auth.servers?.find(server => server.id === id),
+    getPlaybackServerId);
+}
+
 export async function coverCacheEnsure(
   ref: CoverArtRef,
   tier: CoverArtTier,
   _priority?: string,
   opts?: CoverEnsureOpts,
 ): Promise<CoverCacheEnsureResult> {
+  const route = coverRoute(ref);
+  if (route.kind === 'unavailable') return { hit: false, path: '', pathVersion: 0, tier };
+  if (route.kind === 'native') {
+    return invoke<CoverCacheEnsureResult>('local_library_cover', {
+      serverKey: route.serverKey, entityId: route.entityId, cacheEntityId: ref.cacheEntityId, tier,
+    });
+  }
   // Depth-3: UI ensure that keys an album cache dir by a per-file `mf-*` id.
   if (ref.cacheKind === 'album' && ref.cacheEntityId.startsWith('mf-')) {
     emitCoverDebug('mf_album_slot_ensure', {
@@ -204,8 +219,16 @@ export async function coverCacheEnsureBatch(
   _priority?: string,
 ): Promise<void> {
   if (refs.length === 0) return;
-  const items = refs.map(ref => ensureArgsFromRef(ref, tier));
-  const res = await commands.coverCacheEnsureBatch(items);
+  const remote: CoverArtRef[] = [];
+  // The native command has its own CPU semaphore. Avoid an unbounded IPC burst
+  // when a wide scroll prefetch asks for many native cover refs at once.
+  for (const ref of refs) {
+    const route = coverRoute(ref);
+    if (route.kind === 'remote') remote.push(ref);
+    else if (route.kind === 'native') await coverCacheEnsure(ref, tier, _priority);
+  }
+  if (remote.length === 0) return;
+  const res = await commands.coverCacheEnsureBatch(remote.map(ref => ensureArgsFromRef(ref, tier)));
   if (res.status === 'error') throw new Error(res.error);
 }
 

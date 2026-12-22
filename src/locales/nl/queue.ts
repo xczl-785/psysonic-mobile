@@ -1,4 +1,5 @@
 export const queue = {
+  sourceLocalFile: "Origineel lokaal bestand afspelen",
   title: 'Wachtrij',
   modePlaylist: 'Afspeellijst',
   modeTimeline: 'Tijdlijn',

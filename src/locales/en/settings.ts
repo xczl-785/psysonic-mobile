@@ -1,4 +1,10 @@
 export const settings = {
+  noLocalMusicFolders: 'No music folders',
+  removeLocalMusicFolder: 'Remove {{path}} from the library',
+  addLocalMusicFolders: 'Add music folders',
+  refreshLocalMusicFolders: 'Refresh library',
+  localMusicScanResult: '{{count}} tracks · {{skipped}} skipped',
+  localMusicScanError: 'Unable to read the selected music folders.',
   title: 'Settings',
   language: 'Language',
   languageEn: 'English',

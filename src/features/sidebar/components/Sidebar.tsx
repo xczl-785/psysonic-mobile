@@ -55,6 +55,7 @@ import { ALL_NAV_ITEMS } from '@/config/navItems';
 import { NOT_IN_TOUCH_SIDEBAR } from '@/config/navRoutes';
 import { IS_MOBILE_SHELL } from '@/lib/util/platform';
 
+const LOCAL_UNAVAILABLE_NAV_ITEMS = new Set(['favorites', 'playlists', 'shared', 'mostPlayed', 'radio', 'deviceSync', 'statistics']);
 const EMPTY_LIBRARY_IDS: string[] = [];
 
 /** Touch shell: entries with no page there (desktop-only, or reached another way). */
@@ -71,6 +72,7 @@ export default function Sidebar({
   toggleCollapse?: () => void;
 }) {
   const { t } = useTranslation();
+  const localSourceActive = useAuthStore(s => s.servers.some(server => server.id === s.activeServerId && server.kind === 'local'));
   const navidromeSharingEnabled = useShareSettingsStore(s => s.navidromeSharingEnabled);
   const location = useLocation();
   const isPlaying   = usePlayerStore(s => s.isPlaying);
@@ -200,6 +202,8 @@ export default function Sidebar({
   const visibleLibraryConfigs = useMemo(
     () =>
       libraryItemsForReorder.filter(c => {
+        if (localSourceActive && LOCAL_UNAVAILABLE_NAV_ITEMS.has(c.id)) return false;
+        if (localSourceActive && c.id === 'folderBrowser') return true;
         if (!c.visible || hiddenOnTouch(c.id)) return false;
         if (c.id === 'shared' && !navidromeSharingEnabled) return false;
         if (c.id === 'shared') return true;
@@ -215,10 +219,11 @@ export default function Sidebar({
         }
         return true;
       }),
-    [libraryItemsForReorder, luckyMixAvailable, isServerOffline, navidromeSharingEnabled, offlineNav],
+    [libraryItemsForReorder, luckyMixAvailable, isServerOffline, navidromeSharingEnabled, offlineNav, localSourceActive],
   );
   const visibleSystemConfigs = useMemo(
     () => systemItemsForReorder.filter(c => {
+      if (localSourceActive && LOCAL_UNAVAILABLE_NAV_ITEMS.has(c.id)) return false;
       if (!c.visible || hiddenOnTouch(c.id)) return false;
       if (isServerOffline && !isOfflineSidebarNavAllowed(
         c.id,
@@ -231,7 +236,7 @@ export default function Sidebar({
       }
       return true;
     }),
-    [systemItemsForReorder, isServerOffline, offlineNav],
+    [systemItemsForReorder, isServerOffline, offlineNav, localSourceActive],
   );
 
   const sidebarItemsRef = useRef(sidebarItems);

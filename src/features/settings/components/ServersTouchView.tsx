@@ -7,6 +7,7 @@ import {
   Server, ShieldCheck, Wifi, WifiOff, X, Zap,
 } from 'lucide-react';
 import { MobileSheet } from '@/features/mobileShell';
+import { LocalMusicDirectories } from './LocalMusicDirectories';
 import { useAuthStore } from '@/store/authStore';
 import type { ServerProfile } from '@/store/authStoreTypes';
 import type { ServerMagicPayload } from '@/lib/server/serverMagicString';
@@ -293,7 +294,13 @@ export function ServersTouchView(props: Props) {
         </button>
       </div>
 
-      {detail && (
+      {detail?.kind === 'local' && (
+        <MobileSheet title={detail.name} onClose={()=>setDetailId(null)}>
+          <LocalMusicDirectories source={detail}/>
+          {detail.id !== activeServerId && <button type="button" className="btn btn-primary" onClick={()=>{void onUseServer(detail);setDetailId(null);}}>{t('settings.serverActive')}</button>}
+        </MobileSheet>
+      )}
+      {detail && detail.kind !== 'local' && (
         <ServerTouchSheet
           server={detail}
           isActive={detail.id === activeServerId}

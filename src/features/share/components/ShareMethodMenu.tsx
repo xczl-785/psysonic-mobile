@@ -9,7 +9,16 @@ import {
   type OutboundShareRequest,
   type OutboundShareMethod,
 } from '@/features/share/outboundShare';
+import { useAuthStore } from '@/store/authStore';
+import { findServerInListByIdOrIndexKey } from '@/lib/server/serverLookup';
 import { useShareSettingsStore } from '@/features/share/store/shareSettingsStore';
+
+function useHasLocalShareSource(request: OutboundShareRequest) {
+  return useAuthStore(s => {
+    const ids = request.serverIds.length ? request.serverIds : s.activeServerId ? [s.activeServerId] : [];
+    return ids.some(id => findServerInListByIdOrIndexKey(s.servers ?? [], id)?.kind === 'local');
+  });
+}
 
 interface ContentProps {
   request: OutboundShareRequest;
@@ -180,6 +189,8 @@ export function ContextShareMenuItem({
   onDone,
 }: ContextItemProps) {
   const navidromeSharingEnabled = useShareSettingsStore(state => state.navidromeSharingEnabled);
+  const localShare = useHasLocalShareSource(request);
+  if (localShare) return null;
   if (!navidromeSharingEnabled) {
     return (
       <DirectContextShareMenuItem
@@ -259,7 +270,9 @@ interface ButtonProps {
 }
 
 export function ShareMethodMenuButton(props: ButtonProps) {
+  const localShare = useHasLocalShareSource(props.request);
   const navidromeSharingEnabled = useShareSettingsStore(state => state.navidromeSharingEnabled);
+  if (localShare) return null;
   return navidromeSharingEnabled
     ? <ShareMethodPickerButton {...props} />
     : <DirectShareButton {...props} />;

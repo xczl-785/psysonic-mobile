@@ -16,6 +16,10 @@ pub(crate) mod library_analysis_backfill;
 mod library_identity_maintenance;
 #[cfg(target_os = "linux")]
 mod linux_desktop_entry;
+mod local_cover;
+mod local_library;
+#[cfg(mobile)]
+mod mobile_local;
 mod navigation_guard;
 mod startup;
 pub mod theme_animation;
@@ -115,6 +119,12 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         // it as a String at the edge instead of relying on this cast.
         .dangerously_cast_bigints_to_number()
         .commands(tauri_specta::collect_commands![
+            local_library::local_library_refresh,
+            local_library::local_library_choose_root,
+            local_library::local_library_lyrics,
+            local_library::local_library_directory,
+            local_library::local_library_track_directory,
+            local_cover::local_library_cover,
             crate::lib_commands::app_api::core::greet,
             crate::gallery::save_image_to_photos,
             psysonic_library::browse_support::library_get_catalog_year_bounds,
@@ -650,6 +660,12 @@ pub fn run() {
         })
         .on_window_event(startup::window_events::handle)
         .invoke_handler(tauri::generate_handler![
+            local_library::local_library_refresh,
+            local_library::local_library_choose_root,
+            local_library::local_library_lyrics,
+            local_library::local_library_directory,
+            local_library::local_library_track_directory,
+            local_cover::local_library_cover,
             greet,
             gallery::save_image_to_photos,
             theme_import::import_theme_zip,

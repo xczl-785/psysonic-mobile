@@ -32,6 +32,42 @@ pub(crate) fn initialize(app: &mut tauri::App) -> Result<(), String> {
     .map_err(|e| format!("library store init failed: {e}"))?;
     let store = Arc::new(store);
     store.spawn_deferred_open_repair();
+    let local_store = Arc::clone(&store);
+    #[cfg(mobile)]
+    {
+        let provider = crate::mobile_local::provider(app.handle());
+        app.manage(provider.clone());
+        app.manage(psysonic_core::local_media::LocalTrackMediaQuery::new(
+            move |server, track| {
+                psysonic_library::local_source::open_provider_track(
+                    &local_store,
+                    &provider,
+                    server,
+                    track,
+                )
+            },
+        ));
+    }
+    #[cfg(not(mobile))]
+    app.manage(psysonic_core::local_media::LocalTrackMediaQuery::new(
+        move |server, track| {
+            let Some(path) =
+                psysonic_library::local_source::resolve_track_path(&local_store, server, track)?
+            else {
+                return Ok(None);
+            };
+            let hint = std::path::Path::new(&path)
+                .extension()
+                .and_then(|e| e.to_str())
+                .unwrap_or("")
+                .to_owned();
+            let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+            Ok(Some((
+                psysonic_core::local_media::AuthorizedReader::new(file, None)?,
+                hint,
+            )))
+        },
+    ));
     let runtime = psysonic_library::LibraryRuntime::new(store);
     app.manage(runtime);
     library_identity_maintenance::setup_library_identity_maintenance(app.handle());

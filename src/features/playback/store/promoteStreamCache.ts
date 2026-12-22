@@ -1,3 +1,4 @@
+import { isNativeLocalSourceKey } from '@/lib/media/nativeLocalSource';
 import { buildStreamUrlForServer } from '@/lib/api/subsonicStreamUrl';
 import type { Track } from '@/lib/media/trackTypes';
 import { invoke } from '@tauri-apps/api/core';
@@ -16,6 +17,7 @@ export async function promoteCompletedStreamToHotCache(
   serverIndexKey: string,
   _customDir: string | null,
 ): Promise<void> {
+  if (isNativeLocalSourceKey(serverIndexKey)) return;
   if (hasLocalPersistentPlaybackBytes(track.id, serverIndexKey)) return;
   // Capped playback streams are transcoded bytes. The promote path stores them
   // on disk under the ORIGINAL file's suffix/tier (the Rust side matches the

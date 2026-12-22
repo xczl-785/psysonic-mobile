@@ -27,7 +27,7 @@ import {
   runArtistDetailStartRadio, runArtistDetailEnqueueAll,
 } from '@/features/artist/utils/runArtistDetailPlay';
 import { useOfflineBrowseContext } from '@/features/offline';
-import { offlineActionPolicy } from '@/features/offline';
+import { useOfflineActionPolicy } from '@/features/offline';
 import {
   runArtistEntityRating, runArtistToggleStar, runArtistImageUpload,
 } from '@/features/artist/utils/runArtistDetailActions';
@@ -132,7 +132,7 @@ export default function ArtistDetail() {
   const entityRatingSupportByServer = useAuthStore(s => s.entityRatingSupportByServer);
   const artistEntityRatingSupport = entityRatingSupportByServer[artistOwnerServerId] ?? 'unknown';
   const offlineCtx = useOfflineBrowseContext();
-  const artistActionPolicy = offlineActionPolicy('artistDetail', offlineCtx.active);
+  const artistActionPolicy = useOfflineActionPolicy('artistDetail', offlineCtx.active);
 
   const [artistEntityRating, setArtistEntityRating] = useState(0);
 

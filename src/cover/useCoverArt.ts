@@ -1,3 +1,4 @@
+import { useOfflineLocalLibrarySyncRevision } from '@/store/offlineLocalLibrarySyncRevision';
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { CoverEnsureOpts } from '@/lib/api/coverCache';
 import { coverEnsureQueued, coverEnsureRelease } from './ensureQueue';
@@ -9,7 +10,7 @@ import {
 } from './diskSrcCache';
 import { subscribeCoverDiskReady } from './diskHandoff';
 import { coverServerReachable } from './reachability';
-import { coverStorageKeyFromRef } from './storageKeys';
+import { coverRoute, coverStorageKeyFromRef } from './storageKeys';
 import { resolveCoverDisplayTier } from './tiers';
 import type {
   CoverArtHandle,
@@ -51,7 +52,11 @@ export function useCoverArt(
     return { ...o, artistName: artist, albumTitle: album };
   }, [opts?.ensureOpts]);
   const surface = opts?.surface ?? 'sparse';
-  const reachable = ref ? coverServerReachable(ref.serverScope) : false;
+  const route = ref ? coverRoute(ref) : null;
+  const isNative = route?.kind === 'native';
+  const unavailable = route?.kind === 'unavailable';
+  const reachable = ref && route?.kind === 'remote' ? coverServerReachable(ref.serverScope) : false;
+  const nativeRevision = useOfflineLocalLibrarySyncRevision(isNative ? route.serverKey : null);
 
   const tier = useMemo(
     () =>
@@ -76,9 +81,9 @@ export function useCoverArt(
     surface === 'dense' && !seenViewport && ensurePriority !== 'high';
 
   const readCachedSrc = useCallback(() => {
-    if (!ref) return '';
+    if (!ref || unavailable) return '';
     return getDiskSrcForGrid(ref, tier);
-  }, [ref, tier]);
+  }, [ref, tier, unavailable]);
 
   // `readCachedSrc` may return a smaller tier as a stand-in; only a file of at
   // least `tier` px ends the peek/ensure below.
@@ -104,22 +109,24 @@ export function useCoverArt(
   }, [ref, tier]);
 
   useEffect(() => {
-    if (!ref || !storageKey) return;
+    if (!ref || !storageKey || unavailable) return;
 
-    if (hasWantedTier() && !ensureOpts?.allowExternalAlbum) return;
+    if (!isNative && hasWantedTier() && !ensureOpts?.allowExternalAlbum) return;
 
     let cancelled = false;
 
     void (async () => {
-      await coverPeekQueued(storageKey, ref, tier);
+      if (!isNative) await coverPeekQueued(storageKey, ref, tier);
       if (cancelled) return;
-      if (hasWantedTier() && !ensureOpts?.allowExternalAlbum) return;
+      if (!isNative && hasWantedTier() && !ensureOpts?.allowExternalAlbum) return;
 
-      if (reachable && !deferEnsureUntilVisible) {
+      if ((reachable || isNative) && !deferEnsureUntilVisible) {
         const result = await coverEnsureQueued(storageKey, ref, tier, ensurePriority, ensureOpts);
         if (cancelled) return;
         if (result.hit && result.path) {
           applyDiskPath(result.path);
+        } else if (isNative) {
+          applyDiskPath('');
         }
       }
     })();
@@ -137,6 +144,9 @@ export function useCoverArt(
     storageKey,
     tier,
     reachable,
+    isNative,
+    unavailable,
+    nativeRevision,
     ensurePriority,
     deferEnsureUntilVisible,
     ensureOpts,
@@ -155,12 +165,12 @@ export function useCoverArt(
   const onImgError = useCallback(() => {
     if (!ref) return;
     forgetDiskSrcPrefix(ref);
-    if (reachable) {
+    if (reachable || isNative) {
       void coverEnsureQueued(storageKey, ref, tier, 'high', ensureOpts).then(result => {
         if (result.hit && result.path) applyDiskPath(result.path);
       });
     }
-  }, [storageKey, ref, tier, reachable, ensureOpts, applyDiskPath]);
+  }, [storageKey, ref, tier, reachable, isNative, ensureOpts, applyDiskPath]);
 
   return { src, storageKey, cacheKey: storageKey, tier, provisional, onImgError };
 }

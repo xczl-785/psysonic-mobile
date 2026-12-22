@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Blend, Check, FolderOpen, Infinity as InfinityIcon, ListMusic, MoveRight, Save, Shuffle, Trash2, Waves,
 } from 'lucide-react';
+import { useAuthStore } from '@/store/authStore';
 import type { TFunction } from 'i18next';
 import type {
   QueueToolbarButtonConfig,
@@ -45,6 +46,7 @@ export function QueueToolbar({
   infiniteQueueEnabled, setInfiniteQueueEnabled,
   t,
 }: Props) {
+  const native = useAuthStore(s => s.servers?.some(server => server.id === s.activeServerId && server.kind === 'local') === true);
   const [showCrossfadePopover, setShowCrossfadePopover] = useState(false);
   const [showPlaylistMenu, setShowPlaylistMenu] = useState(false);
   const navidromeSharingEnabled = useShareSettingsStore(state => state.navidromeSharingEnabled);
@@ -83,7 +85,7 @@ export function QueueToolbar({
   return (
     <div className="queue-toolbar">
       {toolbarButtons.map((btn) => {
-        if (!btn.visible) return null;
+        if (!btn.visible || (native && (btn.id === 'playlist' || btn.id === 'share' || btn.id === 'infinite'))) return null;
 
         switch (btn.id as QueueToolbarButtonId) {
           case 'shuffle':

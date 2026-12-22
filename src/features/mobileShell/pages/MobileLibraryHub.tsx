@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/store/authStore';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { AlarmClock, ChevronRight, HardDriveDownload, Search, type LucideIcon } from 'lucide-react';
@@ -30,6 +31,7 @@ export default function MobileLibraryHub() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { items } = useMobileNavItems(NOT_IN_LIBRARY);
+  const local=useAuthStore(s=>s.servers.some(server=>server.id===s.activeServerId && server.kind==='local'));
   // Android: the music alarm, with the next one that rings.
   const nextAlarm = useAlarmStore(s => s.alarms
     .map(alarm => ({ alarm, at: nextAlarmTime(alarm) }))
@@ -44,7 +46,7 @@ export default function MobileLibraryHub() {
         <span>{t('search.title')}</span>
       </button>
       <nav className="mobile-hub-list" aria-label={t('sidebar.library')}>
-        <HubRow icon={HardDriveDownload} label={t('connection.downloaded')} onClick={() => navigate('/offline')} />
+        {!local && <HubRow icon={HardDriveDownload} label={t('connection.downloaded')} onClick={() => navigate('/offline')} />}
         {IS_ANDROID && ANDROID_ALARM_AVAILABLE && (
           <HubRow
             icon={AlarmClock}

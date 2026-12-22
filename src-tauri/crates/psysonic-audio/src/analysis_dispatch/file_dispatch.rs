@@ -79,7 +79,10 @@ pub(crate) fn prepare_track_analysis_file(
         );
         return None;
     }
-    Some(PreparedTrackAnalysisFile { file, file_len })
+    Some(PreparedTrackAnalysisFile {
+        file: psysonic_core::local_media::AuthorizedReader::new(file, None).ok()?,
+        file_len,
+    })
 }
 
 #[allow(clippy::too_many_arguments)]

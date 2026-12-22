@@ -1,4 +1,5 @@
 export const queue = {
+  sourceLocalFile: "Lecture du fichier local original",
   title: 'File d\'attente',
   modePlaylist: 'Liste de lecture',
   modeTimeline: 'Chronologie',

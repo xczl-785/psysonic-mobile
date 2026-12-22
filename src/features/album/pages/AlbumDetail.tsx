@@ -54,7 +54,7 @@ import { isLosslessSuffix } from '@/lib/library/losslessFormats';
 import { isLosslessMode } from '@/lib/library/losslessMode';
 import { readDetailServerId } from '@/lib/navigation/detailServerScope';
 import { useOfflineBrowseContext } from '@/features/offline';
-import { offlineActionPolicy } from '@/features/offline';
+import { useOfflineActionPolicy } from '@/features/offline';
 import { resolveIndexKey } from '@/lib/server/serverIndexKey';
 import { sameQueueTrack, shuffleTracks, withQueueSource } from '@/features/playback';
 import { deriveEntitySourceScopes } from '@/lib/library/libraryBrowseScope';
@@ -105,7 +105,7 @@ export default function AlbumDetail() {
   const setEntityRatingSupport = useAuthStore(s => s.setEntityRatingSupport);
   const albumEntityRatingSupport = entityRatingSupportByServer[albumOwnerServerId] ?? 'unknown';
   const offlineCtx = useOfflineBrowseContext();
-  const albumActionPolicy = offlineActionPolicy('albumDetail', offlineCtx.active);
+  const albumActionPolicy = useOfflineActionPolicy('albumDetail', offlineCtx.active);
   const userMetadataMutationRef = useRef(false);
 
   // The description is server-side extra information, the same class as the

@@ -21,6 +21,7 @@ import {
   type LibraryAnalysisProgressDto,
 } from '@/lib/api/analysis';
 import { libraryGetTracksBatch, type LibraryTrackDto, type TrackRefDto } from '@/lib/api/library';
+import { nativeLocalTrackUrl } from '@/lib/media/nativeLocalSource';
 import { buildStreamUrlForServer } from '@/lib/api/subsonicStreamUrl';
 import { serverListDisplayLabel } from '@/lib/server/serverDisplayName';
 import { serverIndexKeyForProfile } from '@/lib/server/serverIndexKey';
@@ -235,7 +236,8 @@ export default function AnalyticsStrategySection() {
         ids.slice(0, 200).map(trackId =>
           analysisEnqueueSeedFromUrl(
             trackId,
-            buildStreamUrlForServer(failedModalTarget.serverId, trackId),
+            nativeLocalTrackUrl(failedModalTarget.indexKey, trackId)
+              ?? buildStreamUrlForServer(failedModalTarget.serverId, trackId),
             failedModalTarget.serverId,
             'low',
           ),

@@ -3,6 +3,7 @@ import { serverProfileBaseUrl } from '@/lib/server/serverBaseUrl';
 type ServerAddressProfile = {
   url: string;
   alternateUrl?: string;
+  kind?: "subsonic" | "local";
 };
 
 export type ServerEndpointKind = 'local' | 'public';
@@ -63,6 +64,7 @@ export function isLanUrl(url: string): boolean {
 export function allNormalizedAddresses(
   profile: ServerAddressProfile,
 ): string[] {
+  if (profile.kind === 'local') return [];
   const result: string[] = [];
   const seen = new Set<string>();
   for (const raw of [profile.url, profile.alternateUrl]) {

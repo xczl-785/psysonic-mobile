@@ -32,7 +32,7 @@ export function resolveIndexKey(serverIdOrKey: string): string {
   if (!servers) return serverIdOrKey;
   const server = servers.find(s => s.id === serverIdOrKey);
   if (!server) return serverIdOrKey;
-  return serverIndexKeyFromUrl(server.url) || serverIdOrKey;
+  return serverIndexKeyForProfile(server) || serverIdOrKey;
 }
 
 /**
@@ -52,7 +52,7 @@ export function canonicalQueueServerKey(serverIdOrKey: string): string {
   if (!servers) return serverIdOrKey;
   const server = servers.find(s => s.id === serverIdOrKey);
   if (server) {
-    return serverIndexKeyFromUrl(server.url) || serverIdOrKey;
+    return serverIndexKeyForProfile(server) || serverIdOrKey;
   }
   return serverIdOrKey;
 }

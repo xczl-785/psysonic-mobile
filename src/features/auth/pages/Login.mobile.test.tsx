@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '@/test/helpers/renderWithProviders';
+import { useAuthStore } from '@/store/authStore';
 import { resetAuthStore } from '@/test/helpers/storeReset';
 import { prepareTouchDocument } from '@/lib/dom/touchDocument';
 
@@ -9,6 +10,7 @@ vi.mock('@/lib/api/subsonic', () => ({
   scheduleInstantMixProbeForServer: vi.fn(),
 }));
 
+vi.mock('@/lib/util/mobileLocalFolderPicker',()=>({chooseMobileMusicRoot:vi.fn(async()=>['opaque-root'])}));
 import Login from './Login';
 
 describe('Login in the touch shell', () => {
@@ -21,6 +23,13 @@ describe('Login in the touch shell', () => {
     expect(screen.getByText('Unleash Your Music')).toBeInTheDocument();
     expect(screen.getByText('Using Psysonic on another device?')).toBeInTheDocument();
     expect(screen.queryByText('Using Psysonic on another computer?')).not.toBeInTheDocument();
+  });
+
+  it('enters a local profile without server credentials', async () => {
+    renderWithProviders(<Login />, { route: '/login' });
+    fireEvent.click(screen.getByRole('button',{name:'Use local library'}));
+    await waitFor(()=>expect(useAuthStore.getState().servers.some(server=>server.kind==='local' && server.localRoots?.includes('opaque-root'))).toBe(true));
+    expect(useAuthStore.getState().isLoggedIn).toBe(true);
   });
 
   it('the keyboard neither capitalises nor corrects the address and the user name', () => {

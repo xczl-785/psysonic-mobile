@@ -1,4 +1,9 @@
 export const login = {
+  localLibraryScanFailed: "スキャンに失敗しました",
+  localLibrary: "ローカルライブラリ",
+  useLocalLibrary: "ローカルライブラリを使用",
+  scanningLocalLibrary: "スキャン中…",
+  reservedServerAddress: "このアドレスはローカルライブラリ用です。",
   serverName: 'サーバー名 (任意)',
   serverNamePlaceholder: 'My Navidrome',
   serverUrl: 'サーバー URL',

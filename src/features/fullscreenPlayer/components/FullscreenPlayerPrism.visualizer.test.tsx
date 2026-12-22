@@ -18,7 +18,7 @@ vi.mock('@/features/offline', async importOriginal => {
   return {
     ...actual,
     useOfflineBrowseActive: () => false,
-    offlineActionPolicy: () => ({ canScrobble: true }),
+    useOfflineActionPolicy: () => ({ canScrobble: true }),
   };
 });
 

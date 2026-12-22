@@ -40,6 +40,10 @@ export type CustomHeadersValidationResult =
 
 export interface ServerProfile {
   id: string;
+  kind?: 'subsonic' | 'local';
+  /** Native directory selection; never reused as an app-managed media destination. */
+  localRoots?: string[];
+  localRootNames?: Record<string,string>;
   name: string;
   /**
    * Primary address. **Canonical source of the index key** — adding or changing

@@ -12,6 +12,18 @@ import { syncServerHttpContextForProfile } from '@/lib/server/syncServerHttpCont
 import { publishServerConnectionStatus } from '@/lib/network/serverReachability';
 
 export async function switchActiveServer(server: ServerProfile): Promise<boolean> {
+  if (server.kind === 'local') {
+    const auth = useAuthStore.getState();
+    if (auth.activeServerId && auth.getActiveServer()?.kind !== 'local') {
+      await flushPlayQueueForServer(auth.activeServerId).catch(() => {});
+    }
+    if (!useAuthStore.getState().servers.some(profile => profile.id === server.id && profile.kind === 'local')) {
+      return false;
+    }
+    auth.setActiveServer(server.id);
+    auth.setLoggedIn(true);
+    return true;
+  }
   coverTrafficBeginServerSwitch();
   try {
     // Resolve the reachable endpoint (LAN-first, sticky cached); this also
@@ -23,7 +35,7 @@ export async function switchActiveServer(server: ServerProfile): Promise<boolean
 
     const auth = useAuthStore.getState();
     const oldActiveId = auth.activeServerId;
-    if (oldActiveId && oldActiveId !== server.id) {
+    if (oldActiveId && oldActiveId !== server.id && auth.getActiveServer()?.kind !== 'local') {
       await flushPlayQueueForServer(oldActiveId);
     }
 

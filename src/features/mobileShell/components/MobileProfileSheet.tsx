@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/store/authStore';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -41,7 +42,8 @@ export default function MobileProfileSheet({ serverName, connStatus, isLan, onCl
   const navigate = useNavigate();
   const privateMode = usePrivateModeStore(s => s.active);
   const togglePrivateMode = usePrivateModeStore(s => s.toggle);
-  const downloadsOnly = useDevOfflineBrowseStore(s => s.forceOffline);
+  const local = useAuthStore(s => s.servers.some(server => server.id === s.activeServerId && server.kind === 'local'));
+  const downloadsOnly = useDevOfflineBrowseStore(s => s.forceOffline) && !local;
   const toggleDownloadsOnly = useDevOfflineBrowseStore(s => s.toggleForceOffline);
   const hasOfflineContent = useReactiveOfflineBrowseContext().capabilities.manualPins;
 
@@ -50,7 +52,7 @@ export default function MobileProfileSheet({ serverName, connStatus, isLan, onCl
     navigate(to, state === undefined ? undefined : { state });
   };
 
-  const statusText = downloadsOnly ? t('connection.offlineChip') : connStatus === 'connected'
+  const statusText = local ? t('login.localLibrary') : downloadsOnly ? t('connection.offlineChip') : connStatus === 'connected'
     ? `${t('connection.connected')} · ${isLan ? 'LAN' : t('connection.extern')}`
     : connStatus === 'checking' ? t('connection.checking') : t('connection.disconnected');
 
@@ -70,11 +72,11 @@ export default function MobileProfileSheet({ serverName, connStatus, isLan, onCl
 
       <div className="mobile-list-group">
         <SheetRow icon={Settings} label={t('sidebar.settings')} onClick={() => go('/settings')} />
-        <SheetRow icon={BarChart3} label={t('sidebar.statistics')} onClick={() => go('/statistics')} />
-        {hasOfflineContent && (
+        {!local && <SheetRow icon={BarChart3} label={t('sidebar.statistics')} onClick={() => go('/statistics')} />}
+        {!local && hasOfflineContent && (
           <SheetRow icon={HardDriveDownload} label={t('connection.downloaded')} onClick={() => go('/offline')} />
         )}
-        <div className="mobile-list-row">
+        {!local && <div className="mobile-list-row">
           <CloudOff className="mobile-list-row__icon" size={22} strokeWidth={1.9} aria-hidden="true" />
           <span className="mobile-list-row__label" id="mobile-downloads-only-label">{t('connection.downloadsOnly')}</span>
           <button
@@ -87,7 +89,7 @@ export default function MobileProfileSheet({ serverName, connStatus, isLan, onCl
           >
             <span className="mobile-switch__thumb" />
           </button>
-        </div>
+        </div>}
         <div className="mobile-list-row">
           <EyeOff className="mobile-list-row__icon" size={22} strokeWidth={1.9} aria-hidden="true" />
           <span className="mobile-list-row__label" id="mobile-private-mode-label">{t('privateMode.label')}</span>

@@ -65,6 +65,7 @@ export function useLibraryCoverBackfill(enabled = true): void {
       || !coverStrategyAllowsLibraryBackfill(strategy)
       || !activeServerId
       || !server
+      || ('kind' in server && server.kind === 'local')
     ) {
       disable();
       return disable;
@@ -103,6 +104,7 @@ export function useLibraryCoverBackfill(enabled = true): void {
       || !coverStrategyAllowsLibraryBackfill(strategy)
       || !activeServerId
       || !server
+      || ('kind' in server && server.kind === 'local')
       || !connectBaseUrl
     ) {
       return;

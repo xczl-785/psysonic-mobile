@@ -1,4 +1,9 @@
 export const login = {
+  localLibraryScanFailed: "Η σάρωση απέτυχε",
+  localLibrary: "Τοπική βιβλιοθήκη",
+  useLocalLibrary: "Χρήση τοπικής βιβλιοθήκης",
+  scanningLocalLibrary: "Σάρωση…",
+  reservedServerAddress: "Η διεύθυνση προορίζεται για την τοπική βιβλιοθήκη.",
   serverName: 'Όνομα Διακομιστή (προαιρετικό)',
   serverNamePlaceholder: 'Ο Navidrome μου',
   serverUrl: 'URL Διακομιστή',

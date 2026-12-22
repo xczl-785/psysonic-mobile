@@ -1,3 +1,4 @@
+import { coverRouteForScope } from '@/lib/media/nativeArtworkIdentity';
 import { getPlaybackServerId } from '@/features/playback/utils/playback/playbackServer';
 import { useAuthStore } from '../store/authStore';
 import { findServerByIdOrIndexKey } from '@/lib/server/serverLookup';
@@ -47,4 +48,10 @@ export function coverStorageKey(
 
 export function coverStorageKeyFromRef(ref: CoverArtRef, tier: CoverArtTier): string {
   return coverStorageKey(ref.serverScope, ref, tier);
+}
+
+
+export function coverRoute(ref: CoverArtRef) {
+  return coverRouteForScope(ref, useAuthStore.getState().getActiveServer(),
+    findServerByIdOrIndexKey, getPlaybackServerId);
 }

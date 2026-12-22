@@ -22,7 +22,7 @@ vi.mock('@/features/playback/store/scrobbleActions', () => ({
 
 vi.mock('@/features/offline', () => ({
   useOfflineBrowseStatus,
-  offlineActionPolicy: (_surface: string, offline: boolean) => ({ canScrobble: !offline }),
+  useOfflineActionPolicy: (_surface: string, offline: boolean) => ({ canScrobble: !offline }),
 }));
 
 const account = (over: Partial<PersistedAccount> = {}): PersistedAccount => ({
@@ -71,6 +71,16 @@ describe('ScrobbleActionButton', () => {
   it('is shown without any setting', () => {
     const { getByRole } = renderButton();
     expect(getByRole('button', { name: 'Force scrobble' })).toBeInTheDocument();
+  });
+
+  it('does not surface remote scrobble in the native library', () => {
+    const store = useAuthStore.getState();
+    const id = store.addServer({
+      kind: 'local', name: 'Local library', url: '', username: '', password: '', localRoots: [],
+    });
+    store.setActiveServer(id);
+    const { queryByRole } = renderButton();
+    expect(queryByRole('button', { name: 'Force scrobble' })).not.toBeInTheDocument();
   });
 
   it('uses the radio tower before submission and BadgeCheck afterward', () => {

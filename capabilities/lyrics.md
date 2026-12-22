@@ -11,7 +11,7 @@
 
 ### LYR-01: 歌词有来源和缓存
 
-useLyrics 以条目所属服务器及 track id 建键，读取内嵌歌词优先，再依配置选择歌词源；LRC/增强 LRC 解析独立。没有原生目录同名 .lrc 管线。
+useLyrics 以条目所属服务器及 track id 建键，读取内嵌歌词优先，再依配置选择歌词源；LRC/增强 LRC 解析独立。本地曲目先查授权原件内嵌歌词，再查同目录同名 LRC；无本地歌词且在线可达时按设置回退。
 
 **Evidence**:
 - 实现或配置：`src/features/lyrics/hooks/useLyrics.ts` — `useLyrics`
@@ -28,6 +28,9 @@ LyricsPane 与移动触控 full player 同步，手机使用 classic 滚动及�
 - 实现或配置：`src/features/lyrics/components/LyricsPane.tsx`
 - 实现或配置：`src/features/lyrics/hooks/useLyricsAppearance.ts`
 - 测试入口（未执行）：`src/features/lyrics/hooks/useLyricsAppearance.mobile.test.tsx`
+
+**Wave 1 Evidence**:
+- 实现：`src-tauri/src/local_library.rs`、`src-tauri/crates/psysonic-library/src/local_source/provider.rs`
 
 ## 核验边界
 
