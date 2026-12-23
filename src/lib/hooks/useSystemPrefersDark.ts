@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { IS_MOBILE_SHELL } from '@/lib/util/platform';
 
 /**
  * Tracks whether the OS prefers a dark color scheme, for the "follow system"
@@ -19,7 +20,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
  * the UI surfaces that note in the system scheduler mode.
  */
 
-let isDark = false;
+let isDark = IS_MOBILE_SHELL && (window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false);
 let started = false;
 const listeners = new Set<() => void>();
 
@@ -37,6 +38,14 @@ function setDark(next: boolean): void {
 function start(): void {
   if (started) return;
   started = true;
+  // Mobile native window theme APIs do not reliably expose the OS appearance
+  // (tao iOS returns Light). Keep this independent from the app's chosen theme.
+  if (IS_MOBILE_SHELL) {
+    const mql = window.matchMedia('(prefers-color-scheme: dark)');
+    setDark(mql.matches);
+    mql.addEventListener('change', e => setDark(e.matches));
+    return;
+  }
 
   void (async () => {
     try {

@@ -16,3 +16,14 @@ describe('luminanceOf', () => {
     expect(luminanceOf('transparent')).toBeNull();
   });
 });
+
+describe('theme background selection', () => {
+  it('classifies the bundled themes without an asynchronous CSS probe', async () => {
+    const { themeBackgroundIsDark } = await import('./androidSystemBars');
+    document.documentElement.setAttribute('data-theme','netease-light');
+    expect(themeBackgroundIsDark()).toBe(false);
+    document.documentElement.setAttribute('data-theme','netease-dark');
+    expect(themeBackgroundIsDark()).toBe(true);
+    document.documentElement.removeAttribute('data-theme');
+  });
+});

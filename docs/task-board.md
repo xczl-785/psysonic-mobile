@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 文档与能力基线、技术调研 | 已验收并合入 personal b84295fd | [能力索引](../capabilities/README.md)、[架构](architecture/README.md)、[调研](workspace/desktop-personal-port-feasibility.md)；无业务代码改动 |
 | 本地曲库 Wave 1（M1/M2） | 主机验收通过并合入 personal（真机/目标编译待补环境复验） | 详见 [Wave 1 验证](workspace/mobile-local-library-wave1.md)；审阅修正 iOS canonical root 路径 |
-| 本地资产 Wave 2（M3/M4） | 工程实现及主机验证，待 LC 审阅/设备复验 | [Wave 2 验证](workspace/mobile-local-library-wave2.md)；独立交审分支，不合入 personal |
-| 网易云风 UI | 待批准 | [调研](workspace/desktop-personal-port-feasibility.md) 中的触控适配；不可直接照搬桌面壳 |
+| 本地资产 Wave 2（M3/M4） | 主机验收通过并合入 personal 5b7476b9（设备复验待补） | [Wave 2 验证](workspace/mobile-local-library-wave2.md)；LC 已确认，Wave 2 交审分支已清理 |
+| 网易云风 UI | 工程实现与主机验证，待 LC 审阅及真机复验 | [UI 交审](workspace/mobile-netease-ui.md)；不合 personal，不推 main；Tag 打包链路等 UI 合入后试跑 |
 
 此板记录状态，不授予下一阶段代码实施权限。平台硬限制及建议待 LC 拍板。

@@ -34,3 +34,19 @@ describe('AppearanceTab (touch shell)', () => {
     expect(useFontStore.getState().font).toBe('system');
   });
 });
+
+it('offers actual NetEase selections and a preview without changing the active theme', async () => {
+  const { useThemeStore } = await import('@/store/themeStore');
+  useThemeStore.setState({ theme:'mocha', enableThemeScheduler:false });
+  renderWithProviders(<AppearanceTab />);
+  fireEvent.click(screen.getByRole('button', { name:'NetEase Light' }));
+  expect(useThemeStore.getState().theme).toBe('netease-light');
+  expect(screen.getByRole('button',{name:'NetEase Light'})).toHaveAttribute('aria-pressed','true');
+  const preview = screen.getByRole('button', { name:/NetEase Dark ·/ });
+  fireEvent.click(preview);
+  expect(screen.getByRole('dialog', { name:'NetEase Dark' })).toBeInTheDocument();
+  expect(useThemeStore.getState().theme).toBe('netease-light');
+  fireEvent.click(screen.getByRole('button', { name:'Close' }));
+  fireEvent.click(screen.getByRole('checkbox',{name:'System Theme'}));
+  expect(useThemeStore.getState()).toMatchObject({ enableThemeScheduler:true, schedulerMode:'system',themeDay:'netease-light',themeNight:'netease-dark' });
+});

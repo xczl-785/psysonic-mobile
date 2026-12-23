@@ -10,6 +10,7 @@ import { ThemeSpotlightCard } from '@/features/settings/components/ThemeSpotligh
 import CustomSelect from '@/ui/CustomSelect';
 import { formatRelativeTime } from '@/lib/format/relativeTime';
 import { useThemeStore } from '@/store/themeStore';
+import { useThemeScheduler } from '@/store/useThemeScheduler';
 import { useInstalledThemesStore, type InstalledTheme } from '@/store/installedThemesStore';
 import {
   assetUrl,
@@ -60,8 +61,17 @@ function pageItemsList(current: number, total: number): (number | 'gap')[] {
  */
 export function ThemeStoreSection() {
   const { t, i18n } = useTranslation();
-  const activeTheme = useThemeStore(s => s.theme);
-  const setTheme = useThemeStore(s => s.setTheme);
+  const scheduled = useThemeScheduler();
+  const stored = useThemeStore(s => s.theme);
+  const activeTheme = IS_MOBILE_SHELL ? scheduled : stored;
+  const setTheme = (id: string) => {
+    const state = useThemeStore.getState();
+    if (IS_MOBILE_SHELL) {
+      state.setEnableThemeScheduler(false);
+      state.setFollowDesktopTheme(false);
+    }
+    state.setTheme(id);
+  };
   const installed = useInstalledThemesStore(s => s.themes);
   const animRisk = useThemeAnimationRisk();
 

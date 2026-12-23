@@ -1,0 +1,106 @@
+name: Personal mobile tag build
+on:
+  push:
+    tags: ['mobile-v*']
+concurrency:
+  group: personal-mobile-tag-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+env:
+  NDK_VERSION: 28.2.13676358
+  CARGO_TERM_COLOR: never
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          # The tested Rust, not whatever stable is today.
+          toolchain: 1.98.1
+          # 64-bit for phones, 32-bit arm for TVs and projectors that run 32-bit Android.
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: NDK location
+        run: |
+          ndk="$ANDROID_SDK_ROOT/ndk/$NDK_VERSION"
+          # The tested NDK, not the image's latest; installed when the image lacks it.
+          [ -d "$ndk" ] || yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
+          echo "NDK_HOME=$ndk" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+
+      - run: npm ci
+
+      - run: npx tauri android init --ci
+
+      # What the Android app needs beyond Tauri's Gradle template (see the script).
+      # PSYSONIC_ANDROID_CI: the test APK gets its own id (dev.psysonic.player.ci), so it
+      # installs next to the Play and tester builds, and signs with the debug key.
+      - run: node src-tauri/android/patch-gen.mjs
+        env:
+          PSYSONIC_ANDROID_CI: '1'
+
+      - run: npx tauri icon src-tauri/icons/ios-app-icon.png
+
+      # A release build: not debuggable, so it runs (and measures) like the store build.
+      - name: Build Android APK
+        env:
+          # Touch shell; TAURI_ENV_PLATFORM=android selects it too, this keeps it explicit.
+          PSY_MOBILE_SHELL: '1'
+          PSYSONIC_ANDROID_CI: '1'
+        # One APK for both: Android picks the matching native library.
+        run: npx tauri android build --ci --apk --target aarch64 --target armv7
+
+      - name: Collect the APK
+        run: |
+          apk=$(find src-tauri/gen/android -name '*.apk' -path '*release*' | head -n 1)
+          if [ -z "$apk" ]; then echo "::error::No APK found"; exit 1; fi
+          mkdir -p out
+          cp "$apk" "out/psysonic-arm64-armv7-ci.apk"
+          ls -la out
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: psysonic-android-apk
+          path: out/*.apk
+          retention-days: 14
+
+  release:
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: psysonic-android-apk
+          path: out
+      - name: Publish personal Android test APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # The tag already exists. Do not create or move it or publish a stable release.
+          if ! gh release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GH_REPO" --verify-tag --prerelease --title "Psysonic Mobile $TAG" --notes "Android debug-signed personal test APK (arm64 and armv7; separate dev.psysonic.player.ci app id). No signed iOS build."
+          fi
+          test "$(gh release view "$TAG" --repo "$GH_REPO" --json isPrerelease --jq .isPrerelease)" = true
+          gh release upload "$TAG" out/*.apk --repo "$GH_REPO" --clobber

@@ -20,8 +20,9 @@ import androidx.activity.enableEdgeToEdge
 
 class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
-    // Psysonic's default themes are dark; the web view corrects this once a theme loads.
-    applySystemBars(dark = true)
+    // Start with the system theme; the web view then reports the effective palette
+    // (including an explicit existing preference) before login or browsing.
+    applySystemBars(dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES)
     super.onCreate(savedInstanceState)
     allowLandscape(false)
     PsysonicAlarm.onActivityIntent(this, intent)

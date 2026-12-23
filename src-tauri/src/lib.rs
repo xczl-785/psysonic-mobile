@@ -606,6 +606,7 @@ pub fn run() {
                 ios::audio_session::observe_interruptions(app.handle());
                 ios::orientation::listen(app.handle());
                 ios::screen::listen(app.handle());
+                ios::system_bars::listen(app.handle());
                 ios::carplay::listen(app.handle());
                 ios::siri::listen(app.handle());
                 ios::widgets::listen(app.handle());

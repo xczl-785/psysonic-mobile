@@ -7,3 +7,5 @@
 - [手机本地曲库 Wave 1](mobile-local-library-wave1.md)：源代码决策、验证与设备复验清单；主机验收后已合入 personal，仍需设备复验。
 
 - [手机本地资产 Wave 2](mobile-local-library-wave2.md)：结构落点、主机证据及设备复验边界。
+
+- [手机网易云双主题 UI](mobile-netease-ui.md)：工程改动与验证证据，含个人 Tag 打包试跑边界。

@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { Check, RefreshCw, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useThemeStore } from '@/store/themeStore';
+import { useThemeScheduler } from '@/store/useThemeScheduler';
+import { IS_MOBILE_SHELL } from '@/lib/util/platform';
 import { useInstalledThemesStore } from '@/store/installedThemesStore';
 import { uninstallTheme } from '@/lib/themes/uninstallTheme';
 import { DESKTOP_THEME_ID } from '@/lib/themes/desktopPalette';
@@ -46,7 +48,10 @@ interface Card {
  */
 export function InstalledThemes() {
   const { t } = useTranslation();
-  const active = useThemeStore(s => s.theme);
+  const scheduled = useThemeScheduler();
+  const stored = useThemeStore(s => s.theme);
+  const active = IS_MOBILE_SHELL ? scheduled : stored;
+  const setEnableThemeScheduler = useThemeStore(s => s.setEnableThemeScheduler);
   const setTheme = useThemeStore(s => s.setTheme);
   const setFollowDesktopTheme = useThemeStore(s => s.setFollowDesktopTheme);
   // Picking a card is the user taking over the selection, so it owns the follow
@@ -54,6 +59,7 @@ export function InstalledThemes() {
   // change would quietly undo the click), and the desktop card turns it back on
   // — the card and the Settings toggle stay two views of one state.
   const choose = (id: string) => {
+    if (IS_MOBILE_SHELL) setEnableThemeScheduler(false);
     setFollowDesktopTheme(id === DESKTOP_THEME_ID);
     setTheme(id);
   };

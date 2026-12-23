@@ -5,7 +5,8 @@
  * dark icons on a dark app. The theme's background tells the activity which to use
  * (`PsysonicAndroidShell.setDarkBackground`, `src-tauri/android/MainActivity.kt`).
  */
-import { IS_ANDROID } from '@/lib/util/platform';
+import { IS_ANDROID, IS_IOS, IS_TV_NATIVE } from '@/lib/util/platform';
+import { emit } from '@tauri-apps/api/event';
 
 interface AndroidShellHost {
   setDarkBackground(dark: boolean): void;
@@ -40,6 +41,9 @@ export function luminanceOf(color: string): number | null {
 
 /** Whether the active theme's app background is dark. */
 export function themeBackgroundIsDark(): boolean {
+  const themeId = document.documentElement.getAttribute('data-theme');
+  if (themeId === 'netease-light') return false;
+  if (themeId === 'netease-dark') return true;
   const probe = document.createElement('div');
   probe.style.cssText = 'position:absolute;visibility:hidden;background-color:var(--bg-app)';
   document.body.appendChild(probe);
@@ -49,18 +53,24 @@ export function themeBackgroundIsDark(): boolean {
   return luminance === null ? true : luminance < 0.4;
 }
 
-/** Reports the theme now and on every theme change. Returns the cleanup. */
-export function installAndroidSystemBars(): () => void {
-  if (!IS_ANDROID) return () => {};
+/** Reports the effective palette before login and on later changes, without changing OS appearance. Returns cleanup. */
+export function installMobileSystemBars(): () => void {
+  if (IS_TV_NATIVE || (!IS_ANDROID && !IS_IOS)) return () => {};
   let last: boolean | null = null;
   const report = () => {
     const dark = themeBackgroundIsDark();
     if (dark === last) return;
     last = dark;
-    window.PsysonicAndroidShell?.setDarkBackground(dark);
+    if (IS_ANDROID) window.PsysonicAndroidShell?.setDarkBackground(dark);
+    else void emit('ios:dark-background', dark).catch(() => {});
   };
   report();
-  const observer = new MutationObserver(() => requestAnimationFrame(report));
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style', 'class'] });
-  return () => observer.disconnect();
+  let frame = 0;
+  const schedule = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(report);
+  };
+  const observer = new MutationObserver(schedule);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-theme-rev', 'style', 'class'] });
+  return () => { observer.disconnect(); cancelAnimationFrame(frame); };
 }

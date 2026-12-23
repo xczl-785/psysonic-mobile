@@ -3,9 +3,11 @@ import {
   BUILTIN_THEME_IDS,
   type StartupSplashPalette,
 } from '@/config/startupSplashPalettes';
+import { IS_MOBILE_SHELL } from '@/lib/util/platform';
 
 export type PersistedThemeState = {
   enableThemeScheduler: boolean;
+  schedulerMode?: 'time' | 'system';
   theme: string;
   themeDay: string;
   themeNight: string;
@@ -21,8 +23,13 @@ export type InstalledThemeSnapshot = {
 const THEME_STORAGE_KEY = 'psysonic_theme';
 const INSTALLED_THEMES_STORAGE_KEY = 'psysonic_installed_themes';
 
+function systemDark(): boolean {
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+}
+
 export function resolveScheduledThemeId(state: PersistedThemeState): string {
   if (!state.enableThemeScheduler) return state.theme;
+  if (state.schedulerMode === 'system') return systemDark() ? state.themeNight : state.themeDay;
   const now = new Date();
   const nowMins = now.getHours() * 60 + now.getMinutes();
   const [dh, dm] = state.timeDayStart.split(':').map(Number);
@@ -44,6 +51,7 @@ export function readPersistedThemeState(): PersistedThemeState | null {
     if (!s) return null;
     return {
       enableThemeScheduler: !!s.enableThemeScheduler,
+      schedulerMode: s.schedulerMode === 'system' ? 'system' : 'time',
       theme: String(s.theme ?? 'mocha'),
       themeDay: String(s.themeDay ?? 'latte'),
       themeNight: String(s.themeNight ?? 'mocha'),
@@ -69,7 +77,7 @@ export function readInstalledThemesFromStorage(): InstalledThemeSnapshot[] {
 
 export function resolveEffectiveThemeId(): string {
   const persisted = readPersistedThemeState();
-  if (!persisted) return 'mocha';
+  if (!persisted) return IS_MOBILE_SHELL ? (systemDark() ? 'netease-dark' : 'netease-light') : 'mocha';
   return resolveScheduledThemeId(persisted);
 }
 

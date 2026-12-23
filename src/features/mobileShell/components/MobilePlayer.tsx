@@ -1,3 +1,4 @@
+import { useThemeScheduler } from '@/store/useThemeScheduler';
 import { isLocalSourceKey } from '@/lib/server/serverBaseUrl';
 import { useCastCover } from '../android/castCover';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
@@ -220,6 +221,8 @@ function CastVolume({ volume, label }: { volume: number; label: string }) {
 
 export default function MobilePlayer() {
   const { t } = useTranslation();
+  const theme = useThemeScheduler();
+  const vinylTheme = theme === 'netease-dark' || theme === 'netease-light';
   const navigate = useNavigate();
   const navigatePlaybackLibrary = usePlaybackLibraryNavigate();
   // While another device plays through the hub, the player shows and controls that device.
@@ -367,6 +370,8 @@ export default function MobilePlayer() {
   return (
     <div
       className="mobile-player"
+      data-vinyl={vinylTheme && !currentRadio ? true : undefined}
+      data-player-playing={isPlaying ? true : undefined}
       style={swipeY > 0 ? { ...style, transform: `translateY(${swipeY}px)`, transition: 'none' } : style}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
@@ -392,6 +397,7 @@ export default function MobilePlayer() {
               className="mobile-player__cover"
               style={coverX !== 0 ? { transform: `translateX(${coverX}px)`, opacity: Math.max(0.4, 1 - Math.abs(coverX) / 400), transition: 'none' } : undefined}
             >
+              <div className="mobile-player__record">
               {currentRadio?.coverArt
                 ? <CoverArtImage coverRef={radioCoverRef(currentRadio)} displayCssPx={320} alt="" />
                 : !currentRadio && cover
@@ -399,6 +405,8 @@ export default function MobilePlayer() {
                 : <span className="mobile-player__cover-fallback">
                     {currentRadio ? <Radio size={72} aria-hidden="true" /> : <Music size={72} aria-hidden="true" />}
                   </span>}
+              </div>
+              {vinylTheme && !currentRadio && <span className="mobile-player__tonearm" aria-hidden="true" />}
             </div>
           </div>
 

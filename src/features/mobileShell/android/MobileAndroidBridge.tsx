@@ -3,7 +3,6 @@ import { installAndroidAuto } from '@/features/mobileShell/android/androidAuto';
 import { installAndroidAutoSnapshot } from '@/features/mobileShell/android/androidAutoSnapshot';
 import { installAndroidBack } from '@/features/mobileShell/android/androidBack';
 import { installAndroidMediaCommands } from '@/features/mobileShell/android/androidMedia';
-import { installAndroidSystemBars } from '@/features/mobileShell/android/androidSystemBars';
 import { watchAndroidMeteredNetwork } from '@/features/mobileShell/android/androidNetwork';
 import { pinFullAppVolume } from '@/features/mobileShell/utils/fullAppVolume';
 import { watchInfiniteQueue } from '@/features/mobileShell/utils/infiniteQueueWatch';
@@ -35,7 +34,6 @@ import { installAndroidWidgets } from '@/features/mobileShell/android/androidWid
 export default function MobileAndroidBridge() {
   useEffect(() => { pinFullAppVolume(); }, []);
   useEffect(() => installAndroidMediaCommands(), []);
-  useEffect(() => installAndroidSystemBars(), []);
   useEffect(() => watchAndroidMeteredNetwork(), []);
   useEffect(() => installAndroidAuto(), []);
   useEffect(() => installAndroidAutoSnapshot(), []);

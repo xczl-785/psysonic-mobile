@@ -3,6 +3,8 @@ import { configureStartupSplash } from './startupSplash';
 import { setupMusicNetworkRuntime } from './musicNetworkBridge';
 import { setLoggingMode, setSubsonicWireUserAgent } from '@/lib/api/platformShell';
 import { getWindowKind } from './windowKind';
+import { resolveEffectiveThemeId } from '@/lib/themes/startupThemeAppearance';
+import { IS_MOBILE_SHELL } from '@/lib/util/platform';
 import { migrateThemeSelection } from '@/lib/themes/themeMigration';
 import { getScheduledTheme, useThemeStore } from '../store/themeStore';
 import { gateInjectedThemes, syncInjectedThemes } from '@/lib/themes/themeInjection';
@@ -67,7 +69,10 @@ function readInstalledThemes(): InstalledTheme[] {
 export function applyThemeAtStartup(): void {
   try {
     const raw = localStorage.getItem('psysonic_theme');
-    if (!raw) return; // fresh profile — the :root default is correct
+    if (!raw) {
+      if (IS_MOBILE_SHELL) document.documentElement.setAttribute('data-theme', resolveEffectiveThemeId());
+      return;
+    }
     const parsed = JSON.parse(raw) as { state?: Record<string, unknown> };
     const s = parsed.state;
     if (!s) return;

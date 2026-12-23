@@ -74,7 +74,10 @@ const optimizeDepsEntries = [
 ];
 
 export default defineConfig({
-  plugins: [react(), kuromojiAssetsPlugin()],
+  plugins: [react(), kuromojiAssetsPlugin(), {
+    name: "mobile-splash-variant",
+    transformIndexHtml: { order: "pre", handler: html => mobileShell ? html.replace("<html>", '<html data-mobile-app="true">') : html },
+  }],
   // `@/* → src/*` — must mirror vitest.config.ts + tsconfig paths. The dev and
   // build resolvers differ: tsconfig `paths` covers tsc + `vite build`, but
   // `vite dev` needs this explicit alias or `@/` imports fail to resolve.

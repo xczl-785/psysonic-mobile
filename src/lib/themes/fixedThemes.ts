@@ -14,6 +14,8 @@ export interface FixedTheme {
 }
 
 export const FIXED_THEMES: FixedTheme[] = [
+  { id: 'netease-light', label: 'NetEase Light', bg: '#f7f7f8', card: '#ffffff', accent: '#ec4141' },
+  { id: 'netease-dark',  label: 'NetEase Dark',  bg: '#121214', card: '#18181b', accent: '#e84545' },
   { id: 'mocha',         label: 'Catppuccin Mocha', bg: '#1e1e2e', card: '#313244', accent: '#cba6f7' },
   { id: 'latte',         label: 'Catppuccin Latte', bg: '#eff1f5', card: '#ccd0da', accent: '#8839ef' },
   { id: 'kanagawa-wave', label: 'Kanagawa Wave', bg: '#1F1F28', card: '#2A2A37', accent: '#7E9CD8' },

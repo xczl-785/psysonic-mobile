@@ -7,7 +7,8 @@ import { useInstalledThemesStore } from './store/installedThemesStore';
 import { gateInjectedThemes, syncInjectedThemes } from '@/lib/themes/themeInjection';
 import { bumpThemeRevision } from '@/lib/themes/themeRevision';
 import { reconcileThemeAssetsOnStartup } from '@/app/themeAssetStartup';
-import { useThemeScheduler } from '@/app/hooks/useThemeScheduler';
+import { useThemeScheduler } from '@/store/useThemeScheduler';
+import { installMobileSystemBars } from '@/features/mobileShell/android/androidSystemBars';
 import { useFontStore } from './store/fontStore';
 import { getWindowKind } from './app/windowKind';
 import { showToast } from '@/lib/dom/toast';
@@ -146,8 +147,15 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', effectiveTheme);
+    const root = document.documentElement;
+    if (root.getAttribute('data-theme') !== effectiveTheme) {
+      root.setAttribute('data-theme', effectiveTheme);
+      // Canvas consumers (EQ, visualizer) read live CSS and need a redraw even
+      // when the scheduler changes the effective id, not the stored choice.
+      bumpThemeRevision();
+    }
   }, [effectiveTheme]);
+  useEffect(() => installMobileSystemBars(), []);
 
   // Expose app state on the theme root so themes can react to it with a
   // same-element compound selector, e.g. `[data-theme='x'][data-playing='true']`.

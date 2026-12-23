@@ -29,6 +29,10 @@ export function configureStartupSplash(): void {
 export function dismissStartupSplash(): void {
   const splash = document.getElementById(STARTUP_SPLASH_ID);
   splash?.remove();
+  // The preflight owns an inline paint only until the app is revealed. CSS
+  // owns live background updates afterwards, including the native safe areas.
+  document.documentElement.style.removeProperty('background');
+  document.body.style.removeProperty('background');
   revealStartupContent();
 }
 

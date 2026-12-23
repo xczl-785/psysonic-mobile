@@ -153,3 +153,24 @@ describe('startup splash native reveal', () => {
     expect(invoke).toHaveBeenCalledWith('window_lifecycle_generation');
   });
 });
+
+it('mobile first paint chooses NetEase by OS preference, and explicit old settings win', () => {
+  const source=readFileSync(resolve(process.cwd(),'public/startup-splash-preflight.js'),'utf8');
+  const root=document.documentElement;
+  root.setAttribute('data-mobile-app','true');
+  const match=vi.spyOn(window,'matchMedia').mockImplementation(query=>({media:query,matches:true}) as MediaQueryList);
+  try {
+    localStorage.removeItem('psysonic_theme');
+    window.eval(source);
+    expect(root.getAttribute('data-theme')).toBe('netease-dark');
+    expect(root.style.getPropertyValue('--startup-splash-bg')).toBe('#121214');
+    localStorage.setItem('psysonic_theme',JSON.stringify({state:{theme:'latte',enableThemeScheduler:false}}));
+    window.eval(source);
+    expect(root.getAttribute('data-theme')).toBe('latte');
+  } finally {
+    root.removeAttribute('data-mobile-app');
+    root.removeAttribute('data-theme');
+    root.style.removeProperty('background');
+    match.mockRestore();
+  }
+});

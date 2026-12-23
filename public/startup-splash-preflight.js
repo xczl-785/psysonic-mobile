@@ -16,6 +16,8 @@
   };
   var BUILTIN = {
     mocha: DEFAULT,
+    'netease-light': { bg: '#f7f7f8', text: '#252529', muted: '#62626b', accent: '#ec4141', track: '#ffffff', logoStart: '#ec4141', logoEnd: '#bf2828' },
+    'netease-dark': { bg: '#121214', text: '#f5f5f7', muted: '#a4a4ac', accent: '#e84545', track: '#18181b', logoStart: '#e84545', logoEnd: '#f47373' },
     latte: {
       bg: '#eff1f5',
       text: '#4c4f69',
@@ -69,8 +71,12 @@
     return value || null;
   }
 
+  function systemDark() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
   function resolveScheduledTheme(state) {
     if (!state.enableThemeScheduler) return state.theme;
+    if (state.schedulerMode === 'system') return systemDark() ? state.themeNight : state.themeDay;
     var now = new Date();
     var nowMins = now.getHours() * 60 + now.getMinutes();
     var dayParts = state.timeDayStart.split(':').map(Number);
@@ -92,6 +98,7 @@
       if (!s) return null;
       return {
         enableThemeScheduler: !!s.enableThemeScheduler,
+        schedulerMode: s.schedulerMode,
         theme: String(s.theme || 'mocha'),
         themeDay: String(s.themeDay || 'latte'),
         themeNight: String(s.themeNight || 'mocha'),
@@ -178,7 +185,8 @@
     }
   }
 
-  var themeId = persisted ? resolveScheduledTheme(persisted) : 'mocha';
+  var freshTheme = document.documentElement.hasAttribute('data-mobile-app') ? (systemDark() ? 'netease-dark' : 'netease-light') : 'mocha';
+  var themeId = persisted ? resolveScheduledTheme(persisted) : freshTheme;
   var palette = paletteForTheme(themeId, readInstalledThemes());
   applyPalette(themeId, palette);
   var trayHandled = false;

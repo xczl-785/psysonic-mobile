@@ -13,6 +13,7 @@ import type { FullscreenPlayerStyle, WindowButtonStyle } from '@/store/authStore
 import { SEEKBAR_STYLES } from '@/store/seekbarStyles';
 import { useFontStore, FontId } from '@/store/fontStore';
 import { useThemeStore } from '@/store/themeStore';
+import MobileNetEaseThemePicker from './MobileNetEaseThemePicker';
 import {
   useAlbumYearDisplayStore,
   type AlbumYearDisplay,
@@ -64,6 +65,7 @@ export function AppearanceTab() {
 
   return (
     <>
+      <TouchOnly><MobileNetEaseThemePicker /></TouchOnly>
       <DesktopOnly>
         <SettingsSubSection
           title={t('settings.libraryGridMaxColumnsTitle')}

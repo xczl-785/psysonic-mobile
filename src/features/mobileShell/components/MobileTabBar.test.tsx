@@ -65,3 +65,16 @@ it('keeps local playlists available without a remote Orbit tab',()=>{
   expect(screen.getByRole('button',{name:/Playlists/})).toBeInTheDocument();
   expect(screen.queryByRole('button',{name:/Orbit/})).toBeNull();
 });
+
+it('the local NetEase shell keeps exactly four tabs, including search', () => {
+  resetAllStores();
+  const id=useAuthStore.getState().addServer({kind:'local',name:'Local',url:'',username:'',password:''});
+  useAuthStore.getState().setActiveServer(id);
+  document.documentElement.setAttribute('data-theme','netease-light');
+  try {
+    renderWithProviders(<MobileTabBar/>,{route:'/library'});
+    expect(screen.getAllByRole('button')).toHaveLength(4);
+    expect(screen.getByRole('button',{name:/Library/})).toHaveAttribute('aria-current','page');
+    expect(screen.getByRole('button',{name:/Search/})).toBeInTheDocument();
+  } finally { document.documentElement.removeAttribute('data-theme'); }
+});

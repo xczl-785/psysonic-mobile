@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Clock, Palette, Store, Upload } from 'lucide-react';
 import { useThemeStore } from '@/store/themeStore';
+import { IS_MOBILE_SHELL } from '@/lib/util/platform';
 import { useInstalledThemesStore } from '@/store/installedThemesStore';
 import CustomSelect from '@/ui/CustomSelect';
 import BackToTopButton from '@/ui/BackToTopButton';
@@ -57,7 +58,7 @@ export function ThemesTab() {
   return (
     <>
       <ThemesSection icon={<Palette size={16} />} title={t('settings.themesYourThemesTitle')} boxed>
-        {theme.enableThemeScheduler && (
+        {theme.enableThemeScheduler && !IS_MOBILE_SHELL && (
           <div className="settings-hint settings-hint-info" style={{ marginBottom: '0.75rem' }}>
             {t('settings.themeSchedulerActiveHint')}
           </div>
@@ -136,7 +137,7 @@ export function ThemesTab() {
                     </button>
                   </div>
                 </SettingsField>
-                {isSystem && (
+                {isSystem && !IS_MOBILE_SHELL && (
                   <div className="settings-hint settings-hint-info">
                     {t('settings.themeSchedulerSystemRestartHint')}
                   </div>

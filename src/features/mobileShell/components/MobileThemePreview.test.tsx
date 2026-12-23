@@ -40,3 +40,10 @@ describe('MobileThemePreview', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 });
+
+it('a built-in palette preview presents the selected tokens, not a remote screenshot', () => {
+  renderWithProviders(<MobileThemePreview palette={{bg:'#121214',card:'#18181b',accent:'#e84545'}} alt="NetEase Dark" onClose={vi.fn()} />);
+  expect(screen.getByRole('dialog',{name:'NetEase Dark'})).toBeInTheDocument();
+  expect(screen.queryByRole('img')).toBeNull();
+  expect(document.querySelector('.mobile-theme-preview__palette')).toHaveStyle({background:'#121214'});
+});

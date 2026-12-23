@@ -209,3 +209,23 @@ describe('MobilePlayer', () => {
     expect(document.querySelector('.mobile-sheet--audio .mobile-crossfade-length')).not.toBeNull();
   });
 });
+
+it('NetEase vinyl follows real playback and keeps the lyrics entry', async () => {
+  resetAllStores();
+  registerDefaultCoverInvokeHandlers();
+  const { useThemeStore } = await import('@/store/themeStore');
+  useThemeStore.setState({ theme:'netease-dark', enableThemeScheduler:false });
+  seedQueue([makeTrack({ title:'Vinyl track', duration:200 })]);
+  const { container } = renderPlayer();
+  const root = container.querySelector('.mobile-player')!;
+  expect(root).toHaveAttribute('data-vinyl','true');
+  expect(root.querySelector('.mobile-player__tonearm')).toBeInTheDocument();
+  act(() => usePlayerStore.setState({ isPlaying:true }));
+  expect(root).toHaveAttribute('data-player-playing','true');
+  act(() => usePlayerStore.setState({ isPlaying:false }));
+  expect(root).not.toHaveAttribute('data-player-playing');
+  fireEvent.click(screen.getByRole('button',{name:'Lyrics'}));
+  expect(screen.getByRole('dialog',{name:'Lyrics'})).toBeInTheDocument();
+  act(() => useThemeStore.setState({theme:'mocha'}));
+  expect(root).not.toHaveAttribute('data-vinyl');
+});

@@ -31,13 +31,13 @@ npm test 包含手机 vitest 配置；Android/iOS workflow check 对相应 targe
 
 ### OPS-03: 构建与发行
 
-Android 可手工运行 APK check/build、Android lint；iOS 有 TestFlight 与诊断模式、iPad/iPhone simulator 截图 workflow。正式发布与临时验证分开。
+Android 可手工运行 APK check/build、Android lint；iOS 有 TestFlight 与诊断模式、iPad/iPhone simulator 截图 workflow。正式发布与临时验证分开。个人移动 Tag workflow 仅在 `mobile-v*` push 时按既有 Android APK 链路构建 debug-signed 测试 APK（独立 CI app ID，arm64/armv7）并上传对应 Pre-release；未配置签名的 iOS 不阻断。实际远端 Tag 构建及安装待交审合入后复验，不把配置存在当作已成功发布。
 
 **Evidence**:
 - 实现或配置：`MOBILE.md`
 - 实现或配置：`.github/workflows/android-lint.yml`
 - 实现或配置：`.github/workflows/ios-ipad-sim.yml`
-- 测试入口（未执行）：`src-tauri/ios/extension-version.test.mjs`
+- 实现或配置：`.github/workflows/personal-mobile-tag-build.yml`
 
 ## 核验边界
 

@@ -12,6 +12,24 @@ export type StartupSplashPalette = {
 };
 
 export const BUILTIN_SPLASH_PALETTES: Record<string, StartupSplashPalette> = {
+  'netease-light': {
+    bg: '#f7f7f8',
+    text: '#252529',
+    muted: '#62626b',
+    accent: '#ec4141',
+    track: '#ffffff',
+    logoStart: '#ec4141',
+    logoEnd: '#bf2828',
+  },
+  'netease-dark': {
+    bg: '#121214',
+    text: '#f5f5f7',
+    muted: '#a4a4ac',
+    accent: '#e84545',
+    track: '#18181b',
+    logoStart: '#e84545',
+    logoEnd: '#f47373',
+  },
   mocha: {
     bg: '#1e1e2e',
     text: '#cdd6f4',

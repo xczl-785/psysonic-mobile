@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { IS_MOBILE_SHELL } from '@/lib/util/platform';
 import type { BackdropSource, BackdropSourcePref } from '../cover/artistBackdrop';
 
 /** Surfaces that can render an artist backdrop, each independently configurable. */
@@ -28,6 +29,8 @@ const DEFAULT_BACKDROPS: Record<BackdropSurface, SurfaceBackdropConfig> = {
 
 /** Themes that ship bundled with the app and can never be uninstalled. */
 export type BuiltinTheme =
+  | 'netease-light'
+  | 'netease-dark'
   | 'mocha'
   | 'latte'
   | 'kanagawa-wave'
@@ -154,7 +157,9 @@ export function getScheduledTheme(
 }
 
 /**
- * Persisted-state migration. Identity for everything except `followDesktopTheme`
+ * Persisted-state migration. Keep earlier theme choices, including
+ * old scheduler defaults when absent in a partial persisted state.
+ * `followDesktopTheme`
  * (added in v3): a stored state means an existing install, which already has a
  * theme the user picked, so following starts **off** for them — an update must
  * never swap their theme for their desktop's palette. A fresh profile has no
@@ -166,26 +171,36 @@ export function migrateThemeState(persistedState: unknown, version: number): unk
   if (version < 3 && persistedState && typeof persistedState === 'object') {
     (persistedState as { followDesktopTheme?: boolean }).followDesktopTheme = false;
   }
+  if (version < 4 && persistedState && typeof persistedState === 'object') {
+    // A legacy profile without scheduler fields previously inherited the old
+    // defaults. Preserve those defaults, not the new-install mobile policy.
+    const state = persistedState as Partial<ThemeState>;
+    state.theme ??= 'mocha';
+    state.enableThemeScheduler ??= false;
+    state.schedulerMode ??= 'time';
+    state.themeDay ??= 'latte';
+    state.themeNight ??= 'mocha';
+  }
   return persistedState;
 }
 
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set) => ({
-      theme: 'mocha',
+      theme: IS_MOBILE_SHELL ? 'netease-light' : 'mocha',
       setTheme: (theme) => set({ theme }),
       // On by default so a desktop that publishes a palette themes the app out
       // of the box. Existing installs are migrated to `false` (see `migrate`)
       // rather than having a theme they already chose replaced under them.
       followDesktopTheme: true,
       setFollowDesktopTheme: (v) => set({ followDesktopTheme: v }),
-      enableThemeScheduler: false,
+      enableThemeScheduler: IS_MOBILE_SHELL,
       setEnableThemeScheduler: (v) => set({ enableThemeScheduler: v }),
-      schedulerMode: 'time',
+      schedulerMode: IS_MOBILE_SHELL ? 'system' : 'time',
       setSchedulerMode: (v) => set({ schedulerMode: v }),
-      themeDay: 'latte',
+      themeDay: IS_MOBILE_SHELL ? 'netease-light' : 'latte',
       setThemeDay: (v) => set({ themeDay: v }),
-      themeNight: 'mocha',
+      themeNight: IS_MOBILE_SHELL ? 'netease-dark' : 'mocha',
       setThemeNight: (v) => set({ themeNight: v }),
       timeDayStart: '07:00',
       setTimeDayStart: (v) => set({ timeDayStart: v }),
@@ -235,7 +250,7 @@ export const useThemeStore = create<ThemeState>()(
     }),
     {
       name: 'psysonic_theme',
-      version: 3,
+      version: 4,
       // v2 adds `backdrops`; a v1 state simply lacks the key, so the default
       // merge seeds it (every surface enabled, legacy source order) — no
       // transform needed. Theme-id repair for removed / store-only themes still
@@ -246,6 +261,7 @@ export const useThemeStore = create<ThemeState>()(
       // has a theme they picked, so they migrate to `false` — an update must
       // not swap the theme they chose for their desktop's palette. The toggle
       // in Settings → Themes is how they opt in.
+      // v4 enables NetEase system following only for fresh mobile profiles.
       migrate: migrateThemeState,
     }
   )

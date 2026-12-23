@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * A counter that moves whenever the *contents* of an injected theme change.
+ * A counter that moves whenever an effective theme is painted or its injected CSS changes.
  *
  * Canvas surfaces (the seekbar waveform, the visualizer, the EQ curve) can't
  * express their colours in CSS — they read `--accent` & co. with
@@ -25,7 +25,7 @@ import { useSyncExternalStore } from 'react';
 let revision = 0;
 const listeners = new Set<() => void>();
 
-/** Call after injected theme CSS changed. No-op for a same-CSS re-render. */
+/** Call after effective theme id or injected CSS changed. Callers skip same-CSS re-renders. */
 export function bumpThemeRevision(): void {
   revision += 1;
   if (typeof document !== 'undefined') {
@@ -45,7 +45,7 @@ export function subscribeThemeRevision(listener: () => void): () => void {
   };
 }
 
-/** Re-renders the caller whenever injected theme CSS changes. Use it as an
+/** Re-renders the caller whenever the effective theme or injected CSS changes. Use it as an
  *  effect dependency next to the theme id, not as a value to render. */
 export function useThemeRevision(): number {
   return useSyncExternalStore(subscribeThemeRevision, getThemeRevision, getThemeRevision);
