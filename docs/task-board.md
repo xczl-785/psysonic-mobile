@@ -9,6 +9,6 @@
 | 本地资产 Wave 2（M3/M4） | 主机验收通过并合入 personal 5b7476b9（设备复验待补） | [Wave 2 验证](workspace/mobile-local-library-wave2.md)；LC 已确认，Wave 2 交审分支已清理 |
 | 网易云风 UI | LC 审阅通过并合入 personal（真机复验待补） | [UI 交审](workspace/mobile-netease-ui.md)；试跑 `mobile-v0.1.0-rc1` Android APK 打包与 Pre-release；不推 main |
 
-| Android 本地曲库修复 | RC1 真机问题修复，待 LC 审阅与真机复验 | [修复验证](workspace/android-local-library-fix.md)；交审分支，不合 personal、不推 RC2，等待明确放行 |
+| Android 本地曲库修复 | RC1 问题修复经 LC 放行并合入 personal（RC2 真机复验待补） | [修复验证](workspace/android-local-library-fix.md)；试跑 `mobile-v0.1.0-rc2`，不推 main |
 
 此板记录状态，不授予下一阶段代码实施权限。平台硬限制及建议待 LC 拍板。
