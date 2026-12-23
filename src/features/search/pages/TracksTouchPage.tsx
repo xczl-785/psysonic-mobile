@@ -33,7 +33,9 @@ function TracksIndexedTouch() {
       {!loading && hasSearched && songs.length === 0 && (
         <p className="mobile-downloads__empty">{t('tracks.count', { count: 0 })}</p>
       )}
-      <div ref={bindSentinel} aria-hidden="true" />
+      {/* Touch shell hides empty direct content-body children. Keep an observable
+          non-empty box so native WebViews actually report the next-page intersection. */}
+      {hasMore && <div ref={bindSentinel} aria-hidden="true" data-tracks-pagination-sentinel style={{ minHeight: 1, flexShrink: 0 }}><span /></div>}
     </>
   );
 }

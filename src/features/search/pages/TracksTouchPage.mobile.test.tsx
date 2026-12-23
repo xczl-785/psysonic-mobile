@@ -9,6 +9,7 @@ import { bumpLibrarySyncRevision } from '@/store/offlineLocalLibrarySyncRevision
 import { clearSongBrowsePageCache } from '@/features/search/hooks/songBrowsePageCache';
 import type { SubsonicSong } from '@/lib/api/subsonicTypes';
 import TracksTouchPage from './TracksTouchPage';
+import { latestIntersectionObserver } from '@/test/mocks/browser';
 
 const mocks = vi.hoisted(() => ({
   scopePage: vi.fn(),
@@ -105,6 +106,34 @@ describe('touch Tracks local catalogue and remote discovery', () => {
     mocks.scopePage.mockResolvedValue({ songs:[localSong, addedSong], hasMore:false });
     act(() => bumpLibrarySyncRevision(localId));
     expect(await screen.findByRole('button', { name:'Beta native track' })).toBeInTheDocument();
+  });
+
+  it('keeps the native cursor sentinel visible to the touch shell and drains 121 songs across three pages', async () => {
+    seedLocal();
+    const fixture = Array.from({ length: 121 }, (_, i) => makeSubsonicSong({ id: `native-${i + 1}`, title: `Native track ${i + 1}`, serverId: localId }));
+    mocks.scopePage
+      .mockResolvedValueOnce({ songs: fixture.slice(0, 50), hasMore: true, nextCursor: 'page-2' })
+      .mockResolvedValueOnce({ songs: fixture.slice(50, 100), hasMore: true, nextCursor: 'page-3' })
+      .mockResolvedValueOnce({ songs: fixture.slice(100), hasMore: false, nextCursor: null });
+    const { container } = renderWithProviders(<TracksTouchPage />);
+    expect(await screen.findByRole('button', { name: 'Native track 50' })).toBeInTheDocument();
+    const sentinel = container.querySelector('[data-tracks-pagination-sentinel]')!;
+    // The production mobile CSS hides .content-body > :empty. A structurally empty
+    // sentinel would work with the mock observer while being display:none on Android.
+    expect(sentinel).not.toBeNull();
+    expect(sentinel.matches(':empty')).toBe(false);
+    expect(sentinel).toHaveStyle({ minHeight: '1px' });
+    expect(latestIntersectionObserver()?.observe).toHaveBeenCalledWith(sentinel);
+    act(() => latestIntersectionObserver()?.emit(true));
+    expect(await screen.findByRole('button', { name: 'Native track 100' })).toBeInTheDocument();
+    expect(mocks.scopePage).toHaveBeenNthCalledWith(2, localId, 50, 'page-2', expect.anything());
+    act(() => latestIntersectionObserver()?.emit(true));
+    expect(await screen.findByRole('button', { name: 'Native track 121' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Native track / })).toHaveLength(121);
+    expect(mocks.scopePage).toHaveBeenNthCalledWith(3, localId, 50, 'page-3', expect.anything());
+    expect(container.querySelector('[data-tracks-pagination-sentinel]')).toBeNull();
+    expect(mocks.networkBrowse).not.toHaveBeenCalled();
+    expect(mocks.networkSearch).not.toHaveBeenCalled();
   });
 
   it('does not fall back to HTTP or downloads when the native catalogue is not ready', async () => {
