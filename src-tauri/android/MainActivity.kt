@@ -12,6 +12,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Bundle
+import android.util.Log
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
@@ -61,7 +62,7 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(PsysonicFiles(applicationContext, webView, this), "PsysonicAndroidFiles")
     webView.addJavascriptInterface(object {
       @JavascriptInterface fun chooseLocalRoot() {
-        runOnUiThread { runCatching { PsysonicLocalLibrary.pick(this@MainActivity, 4188) }.onFailure { completeLocalRoot("") } }
+        runOnUiThread { runCatching { PsysonicLocalLibrary.pick(this@MainActivity, 4188) }.onFailure { Log.e("PsysonicLocalLibrary", "SAF picker launch failed", it); completeLocalRoot("", "Unable to open directory picker") } }
       }
     }, "PsysonicLocalFolderPicker")
     watchMeteredNetwork(webView)
@@ -144,16 +145,23 @@ class MainActivity : TauriActivity() {
   }
 
   private var shellWebView: WebView? = null
-  private fun completeLocalRoot(id: String) {
-    shellWebView?.evaluateJavascript("window.__psyLocalRootSelected && window.__psyLocalRootSelected(" + org.json.JSONObject.quote(id) + ")", null)
+  private fun completeLocalRoot(id: String, error: String? = null) {
+    val message = error?.let { org.json.JSONObject.quote(it) } ?: "null"
+    shellWebView?.evaluateJavascript("window.__psyLocalRootSelected && window.__psyLocalRootSelected(" + org.json.JSONObject.quote(id) + "," + message + ")", null)
   }
   override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
     super.onActivityResult(requestCode, resultCode, data)
     if (requestCode == 4188) {
-      val id = if (resultCode == RESULT_OK && data != null) runCatching {
-        PsysonicLocalLibrary.accept(applicationContext, data)
-      }.getOrDefault("") else ""
-      completeLocalRoot(id)
+      if (resultCode != RESULT_OK) {
+        completeLocalRoot("")
+        return
+      }
+      runCatching {
+        PsysonicLocalLibrary.accept(applicationContext, checkNotNull(data))
+      }.onSuccess { completeLocalRoot(it) }.onFailure {
+        Log.e("PsysonicLocalLibrary", "SAF directory grant failed", it)
+        completeLocalRoot("", "Unable to retain directory permission")
+      }
     }
   }
 

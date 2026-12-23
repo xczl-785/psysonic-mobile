@@ -11,7 +11,13 @@ pub(crate) fn provider(_: &tauri::AppHandle) -> LocalProvider {
 mod platform {
     use super::*;
     use jni::objects::{JClass, JObject, JString, JValue};
+    use jni::refs::Reference;
     use jni::{jni_sig, jni_str, JavaVM};
+
+    fn bridge_error(operation: &str, error: jni::errors::Error) -> String {
+        crate::app_eprintln!("[mobile-local] JNI {operation}: {error:?}");
+        format!("Android directory provider {operation} failed: {error}")
+    }
 
     pub fn list(root: &str) -> Result<ProviderSnapshot, String> {
         let ctx =
@@ -19,7 +25,11 @@ mod platform {
         let vm = unsafe { JavaVM::from_raw(ctx.java_vm.cast()) };
         let json = vm
             .attach_current_thread(|env| -> Result<String, jni::errors::Error> {
-                let context = unsafe { JObject::from_raw(env, ctx.context_jobject.cast()) };
+                // Tao owns this global reference; borrow its pointer only long enough to
+                // make our own thread-local reference. Never take global ownership.
+                let borrowed =
+                    unsafe { <JObject as Reference>::kind_from_raw(ctx.context_jobject.cast()) };
+                let context = env.new_local_ref(&borrowed)?;
                 let loader = env
                     .call_method(
                         &context,
@@ -51,9 +61,11 @@ mod platform {
                 let text = env.get_string(&result)?.to_string();
                 Ok(text)
             })
-            .map_err(|_| "Directory permission or provider unavailable")?;
-        serde_json::from_str(&json)
-            .map_err(|_| "Directory permission or provider unavailable".into())
+            .map_err(|error| bridge_error("list", error))?;
+        serde_json::from_str(&json).map_err(|error| {
+            crate::app_eprintln!("[mobile-local] invalid list JSON: {error}");
+            format!("Android directory provider returned invalid metadata: {error}")
+        })
     }
     pub fn open(root: &str, locator: &str) -> Result<AuthorizedReader, String> {
         let ctx =
@@ -61,7 +73,11 @@ mod platform {
         let vm = unsafe { JavaVM::from_raw(ctx.java_vm.cast()) };
         let fd = vm
             .attach_current_thread(|env| -> Result<i32, jni::errors::Error> {
-                let context = unsafe { JObject::from_raw(env, ctx.context_jobject.cast()) };
+                // Tao owns this global reference; borrow its pointer only long enough to
+                // make our own thread-local reference. Never take global ownership.
+                let borrowed =
+                    unsafe { <JObject as Reference>::kind_from_raw(ctx.context_jobject.cast()) };
+                let context = env.new_local_ref(&borrowed)?;
                 let loader = env
                     .call_method(
                         &context,
@@ -94,7 +110,7 @@ mod platform {
                 )?
                 .i()
             })
-            .map_err(|_| "Original unavailable")?;
+            .map_err(|error| bridge_error("open", error))?;
         if fd < 0 {
             return Err("Original unavailable or not seekable".into());
         }

@@ -235,7 +235,7 @@ fn opaque_provider_catalog_preserves_previous_snapshot_on_permission_loss() {
     let provider = LocalProvider::new(
         move |_| {
             if !list_permission.load(Ordering::SeqCst) {
-                return Err("provider unavailable".into());
+                return Err("Android directory provider list failed: missing method".into());
             }
             Ok(ProviderSnapshot {
                 name: "Music".into(),
@@ -277,8 +277,14 @@ fn opaque_provider_catalog_preserves_previous_snapshot_on_permission_loss() {
     assert_eq!(hint, "wav");
     assert_eq!(reader.len(), wav(1).len() as u64);
     permission.store(false, Ordering::SeqCst);
-    assert!(refresh_provider(&store, &provider, SOURCE, &roots).is_err());
-    assert!(open_provider_track(&store, &provider, SOURCE, &track.id).is_err());
+    assert_eq!(
+        refresh_provider(&store, &provider, SOURCE, &roots).unwrap_err(),
+        "Android directory provider list failed: missing method"
+    );
+    assert_eq!(
+        open_provider_track(&store, &provider, SOURCE, &track.id).err().unwrap(),
+        "Unavailable"
+    );
     assert_eq!(
         search_tracks(&store, SOURCE, "Song", 1, &[]).unwrap().len(),
         1

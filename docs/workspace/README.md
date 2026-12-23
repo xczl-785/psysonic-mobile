@@ -9,3 +9,5 @@
 - [手机本地资产 Wave 2](mobile-local-library-wave2.md)：结构落点、主机证据及设备复验边界。
 
 - [手机网易云双主题 UI](mobile-netease-ui.md)：工程改动与验证证据，含个人 Tag 打包试跑边界。
+
+- [Android 本地曲库修复](android-local-library-fix.md)：RC1 复现、release JNI 根因、模拟器及回归验证。

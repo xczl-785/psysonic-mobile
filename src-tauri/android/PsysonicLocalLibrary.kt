@@ -9,11 +9,16 @@ import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.system.Os
 import android.system.OsConstants
+import android.util.Log
+import androidx.annotation.Keep
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
+// Rust resolves this class and static methods by their exact JVM names, including release R8 builds.
+@Keep
 object PsysonicLocalLibrary {
+    private const val TAG = "PsysonicLocalLibrary"
     private fun prefs(context: Context) = context.getSharedPreferences("psysonic-local-roots", Context.MODE_PRIVATE)
 
     fun pick(activity: Activity, requestCode: Int) {
@@ -83,7 +88,10 @@ object PsysonicLocalLibrary {
             }
         }
         JSONObject().put("name", name).put("entries", result).toString()
-    }.getOrElse { "" }
+    }.getOrElse { e ->
+        Log.e(TAG, "SAF list failed", e)
+        throw e
+    }
 
     /** Ownership moves to Rust only after seeking succeeds. No /proc/self/fd path. */
     @JvmStatic fun open(context: Context, root: String, locator: String): Int = runCatching {
@@ -99,5 +107,8 @@ object PsysonicLocalLibrary {
             Os.lseek(fd.fileDescriptor, 0, OsConstants.SEEK_SET)
             fd.detachFd()
         }
-    }.getOrElse { -1 }
+    }.getOrElse { e ->
+        Log.e(TAG, "SAF open failed", e)
+        throw e
+    }
 }

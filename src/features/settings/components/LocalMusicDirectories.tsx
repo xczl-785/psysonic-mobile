@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ServerProfile } from '@/store/authStoreTypes';
 import {
-  chooseLocalMusicDirectories,
+  addLocalMusicDirectories,
   refreshLocalSource,
   useLocalSourceScans,
 } from '@/store/localSourceSession';
@@ -19,8 +19,7 @@ export function LocalMusicDirectories({ source }: { source: ServerProfile }) {
     setChoosing(true);
     setPickerFailed(false);
     try {
-      const selected = await chooseLocalMusicDirectories();
-      if (selected.length) await refreshLocalSource(source.id, [...roots, ...selected]);
+      await addLocalMusicDirectories(source.id);
     } catch {
       setPickerFailed(true);
     } finally {

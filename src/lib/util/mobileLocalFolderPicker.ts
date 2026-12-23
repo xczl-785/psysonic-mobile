@@ -7,7 +7,7 @@ interface LocalPickerBridge {
 declare global {
   interface Window {
     PsysonicLocalFolderPicker?: LocalPickerBridge;
-    __psyLocalRootSelected?: (id: string) => void;
+    __psyLocalRootSelected?: (id: string, error?: string | null) => void;
   }
 }
 
@@ -15,11 +15,18 @@ export async function chooseMobileMusicRoot(): Promise<string[]> {
   if (!IS_ANDROID) return invoke<string[]>('local_library_choose_root');
   const bridge = window.PsysonicLocalFolderPicker;
   if (!bridge) throw new Error('Local folder picker unavailable');
-  return new Promise(resolve => {
-    window.__psyLocalRootSelected = id => {
+  if (window.__psyLocalRootSelected) throw new Error('Local folder picker already open');
+  return new Promise((resolve, reject) => {
+    window.__psyLocalRootSelected = (id, error) => {
       delete window.__psyLocalRootSelected;
-      resolve(id ? [id] : []);
+      if (error) reject(new Error(error));
+      else resolve(id ? [id] : []);
     };
-    bridge.chooseLocalRoot();
+    try {
+      bridge.chooseLocalRoot();
+    } catch (error) {
+      delete window.__psyLocalRootSelected;
+      reject(error);
+    }
   });
 }

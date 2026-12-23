@@ -79,6 +79,7 @@ async function fetchBrowseAllPage(
   cursor?: string | null,
   syncRevision = 0,
   freshness = '',
+  indexedOnly = false,
 ): Promise<BrowseAllPage> {
   const scopeFingerprint = browseScope.fingerprint;
   const key = [
@@ -88,6 +89,7 @@ async function fetchBrowseAllPage(
     freshness,
     String(offset),
     cursor ?? '',
+    String(indexedOnly),
   ].join('\u0001');
   const cached = readSongBrowsePageCache(key);
   if (cached) {
@@ -112,7 +114,7 @@ async function fetchBrowseAllPage(
       writeSongBrowsePageCache(key, scoped);
       return { ...scoped, local: true };
     }
-    if (browseScope.multiServer) throw BROWSE_READINESS_CHANGED;
+    if (browseScope.multiServer && !indexedOnly) throw BROWSE_READINESS_CHANGED;
     const local = await trackBrowseTimed(
       'local_advanced_page',
       () => runLocalSongBrowse(browseServerId, offset, PAGE_SIZE, browseScope),
@@ -123,6 +125,7 @@ async function fetchBrowseAllPage(
       writeSongBrowsePageCache(key, page);
       return { ...page, local: true };
     }
+    if (indexedOnly) return { songs: [], hasMore: false, local: true };
     try {
       const songs = await trackBrowseTimed(
         'network_navidrome_page',
@@ -165,10 +168,12 @@ type UseSongBrowseListArgs = {
   /** Header scoped browse query (wide title/artist/album search). */
   searchQuery: string;
   initialRestore?: SongBrowseListRestore | null;
+  /** Native catalogue browse must not fall back to server requests or downloaded-cache filtering. */
+  indexedOnly?: boolean;
 };
 
 /** Tracks hub song browse — all-library paging or filtered text search. */
-export function useSongBrowseList({ enabled, searchQuery, initialRestore }: UseSongBrowseListArgs) {
+export function useSongBrowseList({ enabled, searchQuery, initialRestore, indexedOnly = false }: UseSongBrowseListArgs) {
   const serverId = useAuthStore(s => s.activeServerId);
   const musicLibraryFilterVersion = useAuthStore(s => s.musicLibraryFilterVersion);
   const libraryBrowseScopeVersion = useAuthStore(s => s.libraryBrowseScopeVersion);
@@ -179,7 +184,7 @@ export function useSongBrowseList({ enabled, searchQuery, initialRestore }: UseS
   }, [libraryBrowseScopeVersion, serverId]);
   const browseServerId = browseScope.anchorServerId;
   const indexEnabled = useLibraryIndexStore(s => s.isIndexEnabled(browseServerId));
-  const offlineBrowseActive = useOfflineBrowseContext().active;
+  const offlineBrowseActive = useOfflineBrowseContext().active && !indexedOnly;
   const offlineBrowseReloadTs = useOfflineBrowseReloadToken();
   const offlineLocalBrowseReloadKey = useOfflineLocalBrowseReloadKey(
     serverId,
@@ -263,6 +268,7 @@ export function useSongBrowseList({ enabled, searchQuery, initialRestore }: UseS
           browseCursorRef.current,
           librarySyncRevision,
           `${musicLibraryFilterVersion}:${libraryBrowseScopeVersion}`,
+          indexedOnly,
         );
         if (isStale()) return [];
         browseCursorRef.current = page.nextCursor ?? null;
@@ -272,6 +278,10 @@ export function useSongBrowseList({ enabled, searchQuery, initialRestore }: UseS
         return page.songs;
       }
 
+      if (indexedOnly) {
+        localSearchModeRef.current = true;
+        return (await runLocalBrowseSongPage(browseServerId, q, pageOffset, PAGE_SIZE, browseScope)) ?? [];
+      }
       if (pageOffset === 0 && indexEnabled && browseServerId) {
         if (getLibraryBrowseScope().multiServer) {
           const local = await runLocalBrowseSongPage(browseServerId, q, 0, PAGE_SIZE, browseScope);
@@ -310,7 +320,7 @@ export function useSongBrowseList({ enabled, searchQuery, initialRestore }: UseS
 
       return (await runNetworkBrowseSongPage(q, pageOffset, PAGE_SIZE, browseServerId)) ?? [];
     },
-    [browseScope, browseServerId, indexEnabled, musicLibraryFilterVersion, libraryBrowseScopeVersion, librarySyncRevision, offlineBrowseActive, serverId],
+    [browseScope, browseServerId, indexEnabled, musicLibraryFilterVersion, libraryBrowseScopeVersion, librarySyncRevision, offlineBrowseActive, serverId, indexedOnly],
   );
 
   useEffect(() => {
@@ -370,7 +380,8 @@ export function useSongBrowseList({ enabled, searchQuery, initialRestore }: UseS
           return;
         }
         if (
-          !offlineBrowseActive
+          !indexedOnly
+          && !offlineBrowseActive
           && indexEnabled
           && browseServerId
           && browseScope.multiServer
@@ -448,7 +459,7 @@ export function useSongBrowseList({ enabled, searchQuery, initialRestore }: UseS
     return () => {
       cancelled = true;
     };
-  }, [debouncedQuery, searchQuery, fetchSongPage, enabled, indexEnabled, musicLibraryFilterVersion, libraryBrowseScopeVersion, librarySyncRevision, offlineBrowseReloadTs, offlineLocalBrowseReloadKey, offlineBrowseActive, browseScope, browseServerId, serverId]);
+  }, [debouncedQuery, searchQuery, fetchSongPage, enabled, indexEnabled, musicLibraryFilterVersion, libraryBrowseScopeVersion, librarySyncRevision, offlineBrowseReloadTs, offlineLocalBrowseReloadKey, offlineBrowseActive, browseScope, browseServerId, serverId, indexedOnly]);
 
   const loadMore = useCallback(async () => {
     if (!enabled || loading || !hasMore) return;

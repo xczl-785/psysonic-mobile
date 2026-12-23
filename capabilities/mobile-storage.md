@@ -29,11 +29,12 @@ content:// 通过 PsysonicFiles native stream 在应用目录复制；iOS 导出
 
 ### STOR-03: 权限边界
 
-Android patch-gen 设置媒体前台服务等权限，本地曲库以独立 SAF 持久只读授权保存根目录 ID；iOS plist 打开 Documents 文件共享并声明 background audio，本地曲库另用 UIDocumentPicker folder/asCopy=false 保存书签；每次原件读取独立获取作用域，读完释放；校验相对项以解析过 /var 等系统别名的 canonical root 为边界。授权 locator 不进入播放 URL，仅通过原生读取句柄。非寻址项跳过，不复制原件。
+Android patch-gen 设置媒体前台服务等权限，本地曲库以独立 SAF 持久只读授权保存根目录 ID；Android release 保留供 Rust 以名称查找的 list/open 静态 JNI 接口，SAF 失败记录原生异常并返回错误而非空值；picker 取消与授权失败独立处理。iOS plist 打开 Documents 文件共享并声明 background audio，本地曲库另用 UIDocumentPicker folder/asCopy=false 保存书签；每次原件读取独立获取作用域，读完释放；校验相对项以解析过 /var 等系统别名的 canonical root 为边界。授权 locator 不进入播放 URL，仅通过原生读取句柄。非寻址项跳过，不复制原件。
 
 **Evidence**:
 - 实现或配置：`src-tauri/Info.ios.plist`
-- 实现：`src-tauri/android/PsysonicLocalLibrary.kt`
+- 实现：`src-tauri/android/PsysonicLocalLibrary.kt`、`src-tauri/src/mobile_local.rs`
+- 测试：`src-tauri/android/test/PsysonicLocalLibraryTest.kt`、`src-tauri/android/check-local-library-apk.sh`、`src/lib/util/mobileLocalFolderPicker.android.test.ts`
 - 实现：`src-tauri/ios/widgets/App/LocalLibraryBridge.swift`
 - 实现：`src-tauri/crates/psysonic-core/src/local_media.rs`
 

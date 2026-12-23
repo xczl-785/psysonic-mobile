@@ -21,6 +21,10 @@ interface LocalRefreshResult {
 
 const generations = new Map<string, number>();
 const automaticScans = new Set<string>();
+// Native document pickers can foreground the app before delivering their result.
+// Keep the target source out of foreground scans until that result is handled.
+const pickingRoots = new Set<string>();
+const deferredForegroundScans = new Set<string>();
 
 type LocalScanState =
   | { phase: 'scanning' }
@@ -35,7 +39,12 @@ export async function chooseLocalMusicDirectories(): Promise<string[]> {
   return (Array.isArray(result) ? result : result ? [result] : []).filter(Boolean);
 }
 
-export async function refreshLocalSource(serverKey: string, roots?: readonly string[], automatic = false): Promise<boolean> {
+export async function refreshLocalSource(
+  serverKey: string,
+  roots?: readonly string[],
+  automatic = false,
+  retainAuthorizedRoots = false,
+): Promise<boolean> {
   const auth = useAuthStore.getState();
   const source = auth.servers.find(server => server.id === serverKey && server.kind === 'local');
   if (!source || (useLocalSourceScans.getState()[serverKey]?.phase === 'scanning' && (automatic || !automaticScans.has(serverKey)))) return false;
@@ -44,6 +53,10 @@ export async function refreshLocalSource(serverKey: string, roots?: readonly str
   if(automatic) automaticScans.add(serverKey); else automaticScans.delete(serverKey);
   const requested = [...new Set(roots ?? source.localRoots ?? [])];
   useLocalSourceScans.setState({ [serverKey]: { phase: 'scanning' } });
+  // A successful native picker already granted the root. Preserve the grant even
+  // if enumeration fails. Removal remains transactional with the catalog scan.
+  // Set manual ownership first so an auth subscription cannot cancel this scan.
+  if (retainAuthorizedRoots) auth.updateServer(serverKey, { localRoots: requested });
   try {
     const result = await invoke<LocalRefreshResult>('local_library_refresh', { serverKey, roots: requested, ...(automatic ? { automatic: true } : {}) });
     const current = useAuthStore.getState();
@@ -70,6 +83,27 @@ export async function refreshLocalSource(serverKey: string, roots?: readonly str
   } finally { if (generations.get(serverKey) === generation) automaticScans.delete(serverKey); }
 }
 
+/** Keep the picker and its subsequent root update in one source-session operation. */
+export async function addLocalMusicDirectories(serverKey: string): Promise<boolean> {
+  if (pickingRoots.has(serverKey)) return false;
+  pickingRoots.add(serverKey);
+  let handledSelection = false;
+  try {
+    const selected = await chooseLocalMusicDirectories();
+    if (!selected.length) return false;
+    const source = useAuthStore.getState().servers.find(server => server.id === serverKey && server.kind === 'local');
+    if (!source) return false;
+    handledSelection = true;
+    return await refreshLocalSource(serverKey, [...source.localRoots ?? [], ...selected], false, true);
+  } finally {
+    pickingRoots.delete(serverKey);
+    const deferred = deferredForegroundScans.delete(serverKey);
+    // A completed selection already caused an explicit refresh. If the picker was
+    // cancelled (or failed), do not lose an otherwise due foreground refresh.
+    if (!handledSelection && deferred) void refreshLocalSource(serverKey, undefined, true);
+  }
+}
+
 /** Enter the real shell immediately. Refresh is independent of login and keeps its status across routes. */
 export function enterLocalMusicLibrary(name: string, roots: string[]): string {
   const auth = useAuthStore.getState();
@@ -88,7 +122,12 @@ export function startLocalSourceForegroundRefresh(): () => void {
   const scan = () => {
     if (document.visibilityState === 'hidden') return;
     for (const server of useAuthStore.getState().servers) {
-      if (server.kind === 'local') void refreshLocalSource(server.id, undefined, true);
+      if (server.kind !== 'local') continue;
+      if (pickingRoots.has(server.id)) {
+        deferredForegroundScans.add(server.id);
+        continue;
+      }
+      void refreshLocalSource(server.id, undefined, true);
     }
   };
   scan();

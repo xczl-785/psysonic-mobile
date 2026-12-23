@@ -30,9 +30,6 @@ export default function TracksOfflineTouch() {
   const { t } = useTranslation();
   const serverId = useAuthStore(s => s.activeServerId);
   const entries = useLocalPlaybackStore(s => s.entries);
-  const playTrack = usePlayerStore(s => s.playTrack);
-  const openContextMenu = usePlayerStore(s => s.openContextMenu);
-  const { orbitActive, orbitRowClick } = useOrbitSongRowBehavior();
   const [songs, setSongs] = useState<SubsonicSong[] | null>(null);
 
   useEffect(() => {
@@ -48,7 +45,15 @@ export default function TracksOfflineTouch() {
   if (songs.length === 0) {
     return <p className="mobile-downloads__empty">{t('connection.downloadsEmpty')}</p>;
   }
+  return <TracksTouchSongList songs={songs}/>;
+}
 
+/** Touch playback and context menu shared by index and downloaded-cache rows. */
+export function TracksTouchSongList({ songs }: { songs: SubsonicSong[] }) {
+  const { t } = useTranslation();
+  const playTrack = usePlayerStore(s => s.playTrack);
+  const openContextMenu = usePlayerStore(s => s.openContextMenu);
+  const { orbitActive, orbitRowClick } = useOrbitSongRowBehavior();
   const playFrom = (list: SubsonicSong[], index: number) => {
     const song = list[index];
     if (!song) return;

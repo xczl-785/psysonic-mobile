@@ -1,19 +1,51 @@
 import TracksPageChrome from '@/features/search/components/TracksPageChrome';
-import TracksOfflineTouch from '@/features/search/components/TracksOfflineTouch';
+import TracksOfflineTouch, { TracksTouchSongList } from '@/features/search/components/TracksOfflineTouch';
 import { useOfflineBrowseContext } from '@/features/offline';
+import { useAuthStore } from '@/store/authStore';
+import { deriveLibraryBrowseServerIdsWithFallback } from '@/lib/library/libraryBrowseScope';
+import { useSongBrowseList } from '@/features/search/hooks/useSongBrowseList';
+import { useInpageScrollSentinel } from '@/lib/hooks/useInpageScrollSentinel';
+import { APP_MAIN_SCROLL_VIEWPORT_ID } from '@/constants/appScroll';
+import { useTranslation } from 'react-i18next';
+
+const getScrollRoot = () => document.getElementById(APP_MAIN_SCROLL_VIEWPORT_ID);
+
+function TracksIndexedTouch() {
+  const { t } = useTranslation();
+  const { songs, hasMore, loading, hasSearched, loadMore } = useSongBrowseList({
+    enabled: true, searchQuery: '', indexedOnly: true,
+  });
+  const bindSentinel = useInpageScrollSentinel({
+    active: hasSearched && hasMore && !loading && songs.length > 0,
+    getScrollRoot,
+    onIntersect: () => { void loadMore(); },
+    drainSignal: songs.length,
+  });
+  return (
+    <>
+      {songs.length > 0 && <TracksTouchSongList songs={songs} />}
+      {loading && <p className="mobile-downloads__empty">{t('common.loading')}</p>}
+      {!loading && hasSearched && songs.length === 0 && (
+        <p className="mobile-downloads__empty">{t('tracks.count', { count: 0 })}</p>
+      )}
+      <div ref={bindSentinel} aria-hidden="true" />
+    </>
+  );
+}
 
 /**
- * Tracks in the touch shell: a discovery page (track of the moment, highly
- * rated, random picks). Thousands of songs in one list are no use on a phone;
- * a single song is found through search. Offline it lists the songs on the
- * device instead. The desktop keeps the browse page.
+ * Touch Tracks: retain remote discovery and downloaded-cache offline browse.
+ * Native music folders use the indexed catalogue (including a selected mixed
+ * scope), with no dependency on download state or network discovery.
  */
 export default function TracksTouchPage() {
   const { active: offlineBrowseActive } = useOfflineBrowseContext();
+  const nativeCatalog = useAuthStore(state => deriveLibraryBrowseServerIdsWithFallback(state)
+    .some(id => state.servers.some(server => server.id === id && server.kind === 'local')));
   return (
     <div className="content-body animate-fade-in tracks-page tracks-page--touch">
-      <TracksPageChrome hideDiscoveryChrome={offlineBrowseActive} />
-      {offlineBrowseActive && <TracksOfflineTouch />}
+      <TracksPageChrome hideDiscoveryChrome={nativeCatalog || offlineBrowseActive} />
+      {nativeCatalog ? <TracksIndexedTouch /> : offlineBrowseActive && <TracksOfflineTouch />}
     </div>
   );
 }
