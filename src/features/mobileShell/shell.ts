@@ -10,7 +10,7 @@ export { default as MobileHubButton } from './components/MobileHubButton';
 export { default as MobileOrbitHelpSheet } from './components/MobileOrbitHelpSheet';
 export { default as MobileOrbitAccountSheet } from './components/MobileOrbitAccountSheet';
 export { default as MobileSongInfoSheet } from './components/MobileSongInfoSheet';
-export { default as MobileTopBar } from './components/MobileTopBar';
+export { default as MobileTopBar, MobileGlobalHeader } from './components/MobileTopBar';
 export { default as MobileActionSheet } from './components/MobileActionSheet';
 export { default as MobileRadioBridge } from './components/MobileRadioBridge';
 export { default as MobileIosBridge } from './ios/MobileIosBridge';

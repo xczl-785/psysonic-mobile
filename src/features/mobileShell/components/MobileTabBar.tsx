@@ -1,28 +1,22 @@
 import { useAuthStore } from '@/store/authStore';
 import { useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Disc3, Library, ListMusic, Orbit as OrbitIcon, Search } from 'lucide-react';
-import { requestOpenSearch } from '@/lib/dom/openSearch';
+import { Disc3, Library, ListMusic, Orbit as OrbitIcon } from 'lucide-react';
 import { APP_MAIN_SCROLL_VIEWPORT_ID } from '@/constants/appScroll';
 import { MOBILE_TAB_ROOTS, type MobileTabId } from '@/features/mobileShell/utils/mobileTabs';
 import { useMobileActiveTab, useRecordMobileTab } from '@/features/mobileShell/hooks/useMobileActiveTab';
-import { barsFolded, unfoldBars, useCollapseBarsOnScroll } from '@/features/mobileShell/hooks/useCollapseBarsOnScroll';
+import { useSidebarStore } from '@/features/sidebar';
 import { useOrbitPendingApprovalCount, useOrbitStore } from '@/features/orbit';
 import { forgetSearchReturn } from '@/features/mobileShell/utils/searchReturn';
 
 const TABS: ReadonlyArray<{ id: MobileTabId; icon: typeof Disc3; labelKey: string }> = [
-  { id: 'mainstage', icon: Disc3, labelKey: 'sidebar.mainstage' },
   { id: 'library', icon: Library, labelKey: 'sidebar.library' },
-  { id: 'orbit', icon: OrbitIcon, labelKey: 'orbit.triggerLabel' },
+  { id: 'mainstage', icon: Disc3, labelKey: 'sidebar.mainstage' },
   { id: 'playlists', icon: ListMusic, labelKey: 'sidebar.playlists' },
+  { id: 'orbit', icon: OrbitIcon, labelKey: 'orbit.triggerLabel' },
 ];
 
-/**
- * Floating glass tab bar with the round search button beside it. While the page
- * scrolls down it folds to a single Mainstage button (its first tab), with the
- * player bar moving in between it and the search button; a tap on that button
- * unfolds the tabs again. The search itself is `MobileSearchHost`.
- */
+/** Fixed, full-width tab row; search belongs to the global top bar. */
 export default function MobileTabBar() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -33,13 +27,9 @@ export default function MobileTabBar() {
   const orbitLive = useOrbitStore(s => s.role !== null && s.phase === 'active');
   // Host: guest suggestions waiting for approval, shown on the tab wherever you are.
   const pendingApprovals = useOrbitPendingApprovalCount();
-  useCollapseBarsOnScroll();
+  const mainstageVisible = useSidebarStore(s => s.items.find(item => item.id === 'mainstage')?.visible ?? true);
 
   const openTab = (id: MobileTabId) => {
-    if (barsFolded()) {
-      unfoldBars();
-      return;
-    }
     forgetSearchReturn();
     const root = MOBILE_TAB_ROOTS[id];
     if (pathname === root) {
@@ -51,8 +41,8 @@ export default function MobileTabBar() {
 
   return (
     <div className="mobile-tabbar" data-visualizer-overlay-exempt="shell">
-      <nav className="mobile-tabbar__tabs mobile-glass">
-        {TABS.filter(tab=>!local || tab.id!=='orbit').map(({ id, icon: Icon, labelKey }) => (
+      <nav className="mobile-tabbar__tabs">
+        {TABS.filter(tab => (!local || tab.id !== 'orbit') && (mainstageVisible || tab.id !== 'mainstage')).map(({ id, icon: Icon, labelKey }) => (
           <button
             key={id}
             type="button"
@@ -76,15 +66,6 @@ export default function MobileTabBar() {
             ))}
           </button>
         ))}
-        {/* Search is the fifth tab: it opens the search overlay over the current page. */}
-        <button
-          type="button"
-          className="mobile-tabbar__tab mobile-tabbar__search"
-          onClick={() => requestOpenSearch()}
-        >
-          <Search size={23} strokeWidth={1.8} aria-hidden="true" />
-          <span>{t('search.title')}</span>
-        </button>
       </nav>
     </div>
   );

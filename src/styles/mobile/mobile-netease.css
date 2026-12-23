@@ -1,6 +1,33 @@
-/* NetEase variants share the desktop palette, not its layout. All touch
-   overlays and the three shell widths retain their existing safe-area grid. */
-html[data-mobile-app] { background: var(--bg-app); }
+/* Mobile NetEase surfaces: phone layout consumes distinct shell/content roles;
+   wide layouts retain the existing responsive grid. Non-NetEase themes keep their own roles. */
+html[data-mobile-app] {
+  --netease-mobile-page: var(--bg-app);
+  --netease-mobile-card: var(--bg-card);
+  --netease-mobile-top: var(--bg-app);
+  --netease-mobile-player: var(--bg-player);
+  --netease-mobile-tab: var(--bg-sidebar);
+  --netease-mobile-sheet: var(--bg-card);
+  background: var(--bg-app);
+}
+html[data-mobile-app][data-theme='netease-light'] {
+  --netease-mobile-page: #f4f4f6;
+  --netease-mobile-card: #ffffff;
+  --netease-mobile-top: #f7f7f8;
+  --netease-mobile-player: #ffffff;
+  --netease-mobile-tab: #fcfcfd;
+  --netease-mobile-sheet: #ffffff;
+}
+html[data-mobile-app][data-theme='netease-dark'] {
+  --netease-mobile-page: #121214;
+  --netease-mobile-card: #1c1c20;
+  --netease-mobile-top: #171719;
+  --netease-mobile-player: #202024;
+  --netease-mobile-tab: #18181b;
+  --netease-mobile-sheet: #232327;
+}
+html[data-mobile-app]:is([data-theme='netease-light'], [data-theme='netease-dark']) .app-shell[data-mobile-app]:not([data-mobile-player]) .main-content {
+  background: var(--netease-mobile-page);
+}
 html[data-mobile-app]:is([data-theme='netease-light'], [data-theme='netease-dark']) {
   --mobile-block-radius: 16px;
   --radius-sm: 5px;
@@ -20,7 +47,7 @@ html[data-mobile-app]:is([data-theme='netease-light'], [data-theme='netease-dark
   color: var(--netease-red-text);
 }
 html[data-mobile-app]:is([data-theme='netease-light'], [data-theme='netease-dark']) .mobile-sheet {
-  background: var(--bg-card);
+  background: var(--netease-mobile-sheet);
   border-radius: 20px 20px 0 0;
 }
 html[data-mobile-app]:is([data-theme='netease-light'], [data-theme='netease-dark']) .mobile-miniplayer {

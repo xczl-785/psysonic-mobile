@@ -41,7 +41,7 @@ describe('Favorites in the touch shell', () => {
 
   it('saving favorites for offline is a labelled switch under the title', () => {
     renderWithProviders(<Favorites />);
-    expect(screen.getByRole('heading', { name: 'Favorites' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Liked music' })).toBeInTheDocument();
     const sw = screen.getByRole('switch', { name: 'Save your favorites for offline listening' });
     expect(sw).toHaveAttribute('aria-checked', 'false');
     fireEvent.click(sw);

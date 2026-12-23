@@ -11,7 +11,7 @@ import { offlineActionPolicy, useOfflineBrowseContext } from '@/features/offline
 import GenreFilterBar from '@/ui/GenreFilterBar';
 import { ownedEntityKey } from '@/lib/util/ownedEntityKey';
 import { useAuthStore } from '@/store/authStore';
-import { MobileMoreMenu } from '@/features/mobileShell';
+import { MobileCollectionActions, MobileMoreMenu } from '@/features/mobileShell';
 import { IS_MOBILE_SHELL } from '@/lib/util/platform';
 
 interface Props {
@@ -170,26 +170,9 @@ export default function FavoritesSongsSectionHeader({
             },
           ]} />
         </div>
-        <div className="mobile-album__buttons">
-          <button
-            type="button"
-            className="mobile-album__btn mobile-album__btn--primary"
-            disabled={targetSongs.length === 0}
-            onClick={() => playTargets(false)}
-          >
-            <Play size={18} fill="currentColor" aria-hidden="true" />
-            {t('common.play')}
-          </button>
-          <button
-            type="button"
-            className="mobile-album__btn"
-            disabled={targetSongs.length === 0}
-            onClick={() => playTargets(true)}
-          >
-            <Shuffle size={19} aria-hidden="true" />
-            {t('albumDetail.shuffle')}
-          </button>
-        </div>
+        <MobileCollectionActions disabled={targetSongs.length === 0}
+          onPlay={() => playTargets(false)} onShuffle={() => playTargets(true)}
+          playLabel={inSelectMode ? t('favorites.playSelected') : t('favorites.playAll')} />
         {filtersActive && (
           <div className="mobile-favorite-songs-head__filtered">
             <span>

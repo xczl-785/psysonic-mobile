@@ -1,4 +1,5 @@
 export const favorites = {
+  likedMusic: 'Mi música favorita',
   title: 'Favoritos',
   empty: "Aún no has guardado ningún favorito.",
   artists: 'Artistas',

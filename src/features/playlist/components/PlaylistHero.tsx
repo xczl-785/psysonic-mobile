@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import {
   Camera, ChevronLeft, Download, FileDown, FileUp, Globe, HardDriveDownload, ListPlus,
-  Loader2, Lock, Pencil, Play, RefreshCw, Search, Shuffle, Sparkles, Trash2,
+  Loader2, Lock, Pencil, Play, RefreshCw, Search, Shuffle, Sparkles, Trash2, ListMusic,
 } from 'lucide-react';
 import type { SubsonicPlaylist, SubsonicSong } from '@/lib/api/subsonicTypes';
 import type { ZipDownload } from '@/features/offline';
@@ -17,13 +17,15 @@ import { playlistDetailControls } from '@/features/playlist/utils/playlistSmartU
 import { playlistsOpenSmartEditorState } from '@/features/playlist/utils/playlistOwnedMutation';
 import type { CoverArtId } from '@/cover/types';
 import { AlbumCoverArtImage } from '@/cover/AlbumCoverArtImage';
+import { CoverArtImage } from '@/cover/CoverArtImage';
+import { useBrowseListTrackCoverRef } from '@/cover/useLibraryCoverRef';
 import { PLAYLIST_MAIN_COVER_CSS_PX } from '@/features/playlist/hooks/usePlaylistCovers';
 import { PlaylistSmartCoverCell } from '@/features/playlist/components/PlaylistCoverImages';
 import type { OfflineActionPolicy } from '@/features/offline';
 import { coverServerScopeForServerId } from '@/cover/serverScope';
 import { ShareMethodMenuButton } from '@/features/share';
 import {
-  MobileBackButton, MobileDownloadButton, MobileMoreMenu, type MobileMoreMenuItem,
+  MobileBackButton, MobileCollectionHeader, MobileCollectionActions, MobileDownloadButton, MobileMoreMenu, type MobileMoreMenuItem,
 } from '@/features/mobileShell';
 import { IS_MOBILE_SHELL } from '@/lib/util/platform';
 import { tooltipAttrs } from '@/ui/tooltipAttrs';
@@ -74,6 +76,16 @@ interface Props {
     serverId: string,
     smart?: boolean,
   ) => void;
+}
+
+/** Native playlists do not have server-generated collage ids. The actual first
+ * album cover already used by touch track rows is a stable, owned hero image. */
+function LocalPlaylistHeroCover({ song, serverId }: { song: SubsonicSong; serverId: string }) {
+  const coverRef = useBrowseListTrackCoverRef(song, coverServerScopeForServerId(song.serverId ?? serverId));
+  return <div className="mobile-local-playlist-cover">
+    <ListMusic size={34} aria-hidden="true" />
+    {coverRef && <CoverArtImage coverRef={coverRef} displayCssPx={124} surface="dense" alt="" />}
+  </div>;
 }
 
 export default function PlaylistHero({
@@ -355,36 +367,21 @@ export default function PlaylistHero({
           </div>
         </div>
         <div className="mobile-playlist">
-          <div className="mobile-album__hero">
-            {enablePlaylistCoverPhoto && <div className="mobile-album__cover mobile-playlist__cover">{coverNode}</div>}
-            <h1 className="mobile-album__title">
-              {isSmartPlaylist(playlist) && <Sparkles size={18} aria-hidden="true" />} {playlistDisplayName(playlist)}
-            </h1>
-            {playlist.comment && <PlaylistCommentLinks comment={playlist.comment} />}
-            <span className="mobile-album__meta">
-              {[
-                t('playlists.songs', { count: songs.length }),
-                songs.length > 0 ? totalDurationLabel(songs) : null,
-                localPlaylist || playlist.public === undefined ? null : playlist.public ? t('playlists.publicLabel') : t('playlists.privateLabel'),
-              ].filter(Boolean).join(' · ')}
-              {saving && <Loader2 size={12} className="spin-slow" style={{ display: 'inline', marginLeft: 6 }} />}
-            </span>
-          </div>
-          <div className="mobile-album__buttons">
-            <button
-              type="button"
-              className="mobile-album__btn mobile-album__btn--primary"
-              disabled={songs.length === 0}
-              onClick={handlePlayAll}
-            >
-              <Play size={18} fill="currentColor" aria-hidden="true" />
-              {t('common.play')}
-            </button>
-            <button type="button" className="mobile-album__btn" disabled={songs.length === 0} onClick={handleShuffleAll}>
-              <Shuffle size={19} aria-hidden="true" />
-              {t('albumDetail.shuffle')}
-            </button>
-          </div>
+          <MobileCollectionHeader
+            title={<>{isSmartPlaylist(playlist) && <Sparkles size={18} aria-hidden="true" />} {playlistDisplayName(playlist)}</>}
+            cover={enablePlaylistCoverPhoto ? localPlaylist && !customCoverId
+              ? songs[0] ? <LocalPlaylistHeroCover song={songs[0]} serverId={activeServerId} /> : <div className="mobile-local-playlist-cover"><ListMusic size={34} aria-hidden="true" /></div>
+              : coverNode : undefined}
+            coverClassName="mobile-playlist__cover"
+            detail={playlist.comment && <PlaylistCommentLinks comment={playlist.comment} />}
+            meta={<>{[
+              t('playlists.songs', { count: songs.length }),
+              songs.length > 0 ? totalDurationLabel(songs) : null,
+              localPlaylist || playlist.public === undefined ? null : playlist.public ? t('playlists.publicLabel') : t('playlists.privateLabel'),
+            ].filter(Boolean).join(' · ')}
+            {saving && <Loader2 size={12} className="spin-slow" style={{ display: 'inline', marginLeft: 6 }} />}</>}
+          />
+          <MobileCollectionActions disabled={songs.length === 0} onPlay={handlePlayAll} onShuffle={handleShuffleAll} />
           {/* Resuming is the one action that stays visible: it only appears while
               there is a resume point, and then it is the likely next tap. */}
           <div className="mobile-chip-row mobile-playlist__resume">

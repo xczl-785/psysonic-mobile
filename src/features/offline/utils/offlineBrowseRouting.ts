@@ -31,7 +31,7 @@ const OFFLINE_ALWAYS_STAY_PATHS = new Set([
 
 // Touch shell: the Mainstage and the Library tab show the downloads offline too,
 // so losing the server, or switching to "downloaded music only", keeps them open.
-const TOUCH_OFFLINE_STAY_PATHS = new Set(['/', '/library']);
+const TOUCH_OFFLINE_STAY_PATHS = new Set(['/', '/mainstage', '/library']);
 
 export function isPathOfflineBrowsable(
   pathname: string,

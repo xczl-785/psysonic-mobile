@@ -29,7 +29,7 @@
 
 ### UI-03: 布局由窗口宽度决定
 
-具体触控壳行为归 mobile-shell；NetEase 双主题共享同一语义色板，触控专属 CSS 对玻璃底栏、迷你播放器、弹窗及选中态调色，不改三宽度布局与导航。
+具体触控壳行为归 mobile-shell；NetEase 双主题共享同一语义色板，移动端独立区分页面、卡片/列表容器、搜索顶栏、迷你播放器、TabBar 和底部弹窗 Surface。窄屏通栏停靠和集合页/黑胶重构不改变 600px 起原有平板/宽屏双栏或三栏骨架。
 
 **Evidence**:
 - 实现或配置：`src/features/mobileShell/utils/shellLayout.ts` — `shellLayoutForWidth`
@@ -38,4 +38,4 @@
 
 ## 核验边界
 
-源码、配置与测试证据；[本次验证报告](../docs/workspace/mobile-netease-ui.md) 区分宿主、目标静态校验与双端真机未验。
+源码、配置与测试证据；[本次验证报告](../docs/workspace/mobile-netease-layout.md) 区分宿主、目标静态校验与双端真机未验。

@@ -18,6 +18,8 @@ import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,6 +68,10 @@ class MainActivity : TauriActivity() {
       }
     }, "PsysonicLocalFolderPicker")
     watchMeteredNetwork(webView)
+    // Android edge-to-edge WebViews may expose a zero CSS safe-area inset.
+    // Observe actual navigation-bar insets without consuming or replacing any
+    // existing WindowInsets listener (and never count the IME as nav bar).
+    webView.viewTreeObserver.addOnGlobalLayoutListener { reportNavigationInset(webView) }
   }
 
   /**
@@ -106,7 +112,22 @@ class MainActivity : TauriActivity() {
     enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
   }
 
+  private var lastNavigationInset: Int? = null
+
+  private fun reportNavigationInset(webView: WebView, force: Boolean = false) {
+    if (shellWebView !== webView) return
+    val bottom = ViewCompat.getRootWindowInsets(webView)
+      ?.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars())?.bottom ?: return
+    if (!force && lastNavigationInset == bottom) return
+    lastNavigationInset = bottom
+    webView.evaluateJavascript("window.__psyAndroidNavigationInset && window.__psyAndroidNavigationInset($bottom)", null)
+  }
+
   private class ShellBridge(private val activity: MainActivity) {
+    @JavascriptInterface fun requestNavigationInset() {
+      activity.runOnUiThread { activity.shellWebView?.let { activity.reportNavigationInset(it, force = true) } }
+    }
+
     @JavascriptInterface
     fun setDarkBackground(dark: Boolean) {
       activity.runOnUiThread { activity.applySystemBars(dark) }

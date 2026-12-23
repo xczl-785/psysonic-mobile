@@ -35,10 +35,11 @@ import { sameRadioStation } from '@/features/radio';
 import { useResolvedTracklistBpm } from '@/lib/hooks/useResolvedTracklistBpm';
 import { useAuthStore } from '@/store/authStore';
 import { useIsMobile } from '@/lib/hooks/useIsMobile';
-import { useFavoritesLayoutStore, type FavoritesSectionId } from '@/features/favorites/store/favoritesLayoutStore';
+import { DEFAULT_FAVORITES_SECTIONS, useFavoritesLayoutStore, type FavoritesSectionId } from '@/features/favorites/store/favoritesLayoutStore';
 import { useScopedBrowseSearchQuery } from '@/store/liveSearchScopeStore';
 import { matchesFavoritesSearch, normalizeFavoritesSearchQuery } from '@/features/favorites/utils/favoritesSearch';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Heart } from 'lucide-react';
+import { MobileCollectionHeader } from '@/features/mobileShell';
 import { useShowStarRatings, withoutRatingColumn } from '@/store/starRatings';
 
 const FAV_NUM_COLUMN: ColDef = { key: 'num', i18nKey: 'trackRowNumber', minWidth: 60, defaultWidth: 60, required: false, align: 'end' };
@@ -282,7 +283,14 @@ export default function Favorites() {
     }
   };
   // Order and visibility come from Settings → Personalisation.
-  const renderableSectionIds = sectionConfig
+  // Fresh/unchanged touch preferences lead with the song collection; never overwrite
+  // a custom visibility/order configuration.
+  const defaultLayout = sectionConfig.length === DEFAULT_FAVORITES_SECTIONS.length
+    && sectionConfig.every((item, index) => item.id === DEFAULT_FAVORITES_SECTIONS[index].id && item.visible);
+  const touchSectionConfig = IS_MOBILE_SHELL && defaultLayout
+    ? [...sectionConfig.filter(item => item.id === 'songs'), ...sectionConfig.filter(item => item.id !== 'songs')]
+    : sectionConfig;
+  const renderableSectionIds = touchSectionConfig
     .filter(s => s.visible)
     .map(s => s.id)
     .filter(sectionHasData);
@@ -428,7 +436,7 @@ export default function Favorites() {
       {IS_MOBILE_SHELL ? (
         // Touch: large title, then saving favorites for offline as a labelled switch row.
         <div className="mobile-browse-header">
-          <h1 className="mobile-large-title">{t('favorites.title')}</h1>
+          <MobileCollectionHeader title={t('favorites.likedMusic')} cover={<Heart fill="currentColor" size={36} aria-hidden="true" />} coverClassName="mobile-collection-header__symbol--liked" meta={t('playlists.songs', { count: songs.length })} />
           <FavoritesOfflineRow />
           <FavoritesFilterField />
         </div>

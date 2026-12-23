@@ -16,7 +16,8 @@ vi.mock('@/features/offline', async importOriginal => ({
 
 vi.mock('@/lib/api/subsonicScrobble', () => ({ getNowPlayingForServers: vi.fn(async () => []) }));
 
-import MobileTopBar from './MobileTopBar';
+import MobileTopBar, { MobileGlobalHeader } from './MobileTopBar';
+import { OPEN_SEARCH_EVENT } from '@/lib/dom/openSearch';
 
 const HOME = { id: 'home', name: 'Home', url: 'https://music.example.org', username: 'user', password: 'p' };
 const ASRA = { id: 'asra', name: 'Asra', url: 'https://asra.example.net', username: 'guest', password: 'p' };
@@ -26,10 +27,10 @@ function Location() {
   return <output data-testid="location">{`${location.pathname} ${JSON.stringify(location.state)}`}</output>;
 }
 
-function renderHeader() {
+function renderHeader(route = '/') {
   return renderWithProviders(
-    <><MobileTopBar serverName="Home" connStatus="connected" isLan={false} /><Location /></>,
-    { route: '/' },
+    <><MobileGlobalHeader serverName="Home" connStatus="connected" isLan={false} /><MobileTopBar /><Location /></>,
+    { route },
   );
 }
 
@@ -47,6 +48,17 @@ describe('MobileTopBar server chip', () => {
       libraryBrowseServerIds: ['home'],
       musicFoldersByServer: { home: [{ id: 'music', name: 'Music' }] },
     });
+  });
+
+  it('has one global search at the top on the Library default and settings still opens', () => {
+    const open = vi.fn();
+    window.addEventListener(OPEN_SEARCH_EVENT, open);
+    try {
+      renderHeader('/library');
+      fireEvent.click(screen.getByRole('button', { name:'Search' }));
+      expect(open).toHaveBeenCalledOnce();
+      expect(screen.getByRole('button', { name:/Servers · Settings/ })).toBeInTheDocument();
+    } finally { window.removeEventListener(OPEN_SEARCH_EVENT, open); }
   });
 
   it('shows symbols only; the server name is the chip\'s label', () => {

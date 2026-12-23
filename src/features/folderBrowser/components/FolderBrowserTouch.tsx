@@ -18,6 +18,7 @@ import {
 } from '@/lib/api/library/scopeReads';
 import { deriveEffectiveLibraryBrowseServerIds } from '@/lib/library/libraryBrowseScope';
 import { useUnavailableServerIds } from '@/lib/network/serverReachability';
+import { MobileCollectionHeader, MobileCollectionActions } from '@/features/mobileShell';
 import { formatTrackTime } from '@/lib/format/formatDuration';
 import { APP_MAIN_SCROLL_VIEWPORT_ID } from '@/constants/appScroll';
 import { useVirtualizerScrollMargin } from '@/lib/hooks/useVirtualizerScrollMargin';
@@ -207,8 +208,17 @@ export default function FolderBrowserTouch() {
 
   return (
     <div className="mobile-page mobile-folder-browser">
-      <h1 className="mobile-large-title">{level.title}</h1>
-      {parentTitle && <p className="mobile-page-subtitle">{parentTitle}</p>}
+      <MobileCollectionHeader title={level.title} cover={<Icon size={36} aria-hidden="true" />}
+        coverClassName="mobile-collection-header__symbol"
+        detail={parentTitle && <p className="mobile-page-subtitle">{parentTitle}</p>}
+        meta={!level.loading && !level.error && visibleItems.some(item => !item.isDir)
+          ? t('playlists.songs', { count: visibleItems.filter(item => !item.isDir).length }) : undefined} />
+      {!level.loading && !level.error && visibleItems.some(item => !item.isDir) && (
+        <MobileCollectionActions onPlay={() => {
+          const first = visibleItems.find(item => !item.isDir);
+          if (first) playFile(first);
+        }} />
+      )}
       {level.items.length > 8 && (
         <input
           type="search"

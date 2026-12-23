@@ -98,7 +98,10 @@ export default function MobileSwipeNavigation() {
         const { navigate: go, pathname } = stateRef.current;
         if (back) {
           if (historyIdx() > 0) go(-1);
-          else go(MOBILE_TAB_ROOTS[activeMobileTab(pathname) ?? 'mainstage'], { replace: true });
+          else {
+            const tab = activeMobileTab(pathname);
+            go(tab ? MOBILE_TAB_ROOTS[tab] : '/', { replace: true });
+          }
         } else {
           go(1);
         }

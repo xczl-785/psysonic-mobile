@@ -77,6 +77,7 @@ import {
   MobileRadioBridge,
   MobileTabBar,
   MobileTopBar,
+  MobileGlobalHeader,
   MobileSwipeNavigation,
   MobileSelectionBar,
   MobileTouchContextMenu,
@@ -380,6 +381,7 @@ export function AppShell() {
                 onToggleQueue={shellQueue.toggle}
               />
             )}
+            {!sidebarLayout && !isMobilePlayer && <MobileGlobalHeader serverName={serverName} connStatus={connStatus} isLan={isLan} />}
             {connStatus === 'disconnected' && (
               <TouchOfflineBanner onRetry={connRetry} isChecking={connRetrying} showSettingsLink={!hasOfflineBrowse} serverName={serverName} />
             )}
@@ -393,11 +395,10 @@ export function AppShell() {
                 measureDeps={[location.pathname, shellLayout, shellQueue.open]}
                 railInset="panel"
               >
-                {!isMobilePlayer && <MobileTopBar serverName={serverName} connStatus={connStatus} isLan={isLan} />}
+                {!isMobilePlayer && <MobileTopBar />}
                 <Suspense fallback={null}>
                   <AppRoutes />
                 </Suspense>
-                {!isMobilePlayer && !inpageRoute && !sidebarLayout && <div className="mobile-shell-bottom-spacer" aria-hidden="true" />}
               </OverlayScrollArea>
             </div>
           </div>
@@ -419,8 +420,13 @@ export function AppShell() {
         {sidebarLayout && !casting && (
           <PlayerBar pinnedControls={<MobileHubButton className="player-btn player-btn-sm player-hub-btn" iconSize={16} />} />
         )}
-        {!isMobilePlayer && (!sidebarLayout || casting) && <MobileMiniPlayer />}
-        {!isMobilePlayer && !sidebarLayout && <MobileTabBar />}
+        {!isMobilePlayer && sidebarLayout && casting && <MobileMiniPlayer />}
+        {!isMobilePlayer && !sidebarLayout && (
+          <div className="mobile-bottom-dock">
+            <MobileMiniPlayer />
+            <MobileTabBar />
+          </div>
+        )}
         <MobileRewindAnnouncement />
         <MobileRewindStoryHost />
         {globalOverlays}

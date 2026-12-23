@@ -10,6 +10,7 @@ import { emit } from '@tauri-apps/api/event';
 
 interface AndroidShellHost {
   setDarkBackground(dark: boolean): void;
+  requestNavigationInset?(): void;
   /** See `androidNetwork.ts`. */
   isMetered?(): boolean;
   /** Whether the device has any camera (`hub/scanHubQr.ts`). Older app builds lack it. */
@@ -25,6 +26,7 @@ interface AndroidShellHost {
 declare global {
   interface Window {
     PsysonicAndroidShell?: AndroidShellHost;
+    __psyAndroidNavigationInset?: (physicalPixels: number) => void;
   }
 }
 
@@ -65,6 +67,21 @@ export function installMobileSystemBars(): () => void {
     else void emit('ios:dark-background', dark).catch(() => {});
   };
   report();
+  // WebView env(safe-area-inset-bottom) can be zero despite edge-to-edge navigation.
+  // Native values are physical pixels; CSS layout uses the current device pixel ratio.
+  if (IS_ANDROID) {
+    window.__psyAndroidNavigationInset = physicalPixels => {
+      if (Number.isFinite(physicalPixels) && physicalPixels >= 0) {
+        const cssPixels = physicalPixels / (window.devicePixelRatio || 1);
+        document.documentElement.style.setProperty('--mobile-native-nav-bottom', `${cssPixels}px`);
+      }
+    };
+    window.PsysonicAndroidShell?.requestNavigationInset?.();
+  }
+  const requestInset = () => {
+    if (IS_ANDROID) window.PsysonicAndroidShell?.requestNavigationInset?.();
+  };
+  if (IS_ANDROID) window.addEventListener('resize', requestInset);
   let frame = 0;
   const schedule = () => {
     cancelAnimationFrame(frame);
@@ -72,5 +89,13 @@ export function installMobileSystemBars(): () => void {
   };
   const observer = new MutationObserver(schedule);
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-theme-rev', 'style', 'class'] });
-  return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  return () => {
+    observer.disconnect();
+    cancelAnimationFrame(frame);
+    if (IS_ANDROID) {
+      window.removeEventListener('resize', requestInset);
+      delete window.__psyAndroidNavigationInset;
+      document.documentElement.style.removeProperty('--mobile-native-nav-bottom');
+    }
+  };
 }

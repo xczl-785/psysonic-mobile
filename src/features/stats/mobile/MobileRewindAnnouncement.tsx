@@ -42,7 +42,7 @@ export default function MobileRewindAnnouncement() {
   const openStory = useRewindStoryStore(s => s.open);
   const storyOpen = useRewindStoryStore(s => s.openYear !== null);
   const season = useRewindVisible();
-  const wanted = season && announcedYear !== year && location.pathname === '/' && !storyOpen;
+  const wanted = season && announcedYear !== year && (location.pathname === '/' || location.pathname === '/mainstage') && !storyOpen;
   const available = useRewindAvailable(year, wanted);
   const recap = useYearRecapData(year, available ? 1 : 0);
   const openRef = useRef<HTMLButtonElement | null>(null);

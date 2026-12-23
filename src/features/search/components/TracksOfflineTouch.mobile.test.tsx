@@ -50,7 +50,7 @@ describe('Tracks offline in the touch shell', () => {
     const playTrack = vi.fn();
     usePlayerStore.setState({ playTrack });
     renderWithProviders(<TracksOfflineTouch />);
-    fireEvent.click(await screen.findByRole('button', { name: /^Play$/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Play All$/ }));
     expect(playTrack).toHaveBeenLastCalledWith(expect.objectContaining({ id: 's1' }), expect.any(Array));
     fireEvent.click(screen.getByRole('button', { name: /Shuffle/ }));
     expect(playTrack.mock.lastCall?.[1]).toHaveLength(2);

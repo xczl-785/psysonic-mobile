@@ -69,7 +69,7 @@ function usePlaybackProgress() {
  * track's waveform is analysed, the desktop waveform seekbar (in the user's
  * seekbar style) replaces the plain bar.
  */
-function Scrubber({ duration, formatLabel, cast }: { cast?: GoogleCastState; duration: number; formatLabel: string | null }) {
+function Scrubber({ duration, formatLabel, cast, simple = false }: { cast?: GoogleCastState; duration: number; formatLabel: string | null; simple?: boolean }) {
   const { t } = useTranslation();
   const localSeek = usePlayerStore(s => s.seek);
   const seekDisabled = !!cast && (!cast.canSeek || duration <= 0);
@@ -107,7 +107,7 @@ function Scrubber({ duration, formatLabel, cast }: { cast?: GoogleCastState; dur
     <div className="mobile-player__scrubber">
       {/* Fixed-height slot: the cover keeps its size when the waveform arrives. */}
       <div className="mobile-player__seek-slot">
-      {hasWaveform && !cast ? (
+      {hasWaveform && !cast && !simple ? (
         <div
           className="mobile-player__waveform"
           role="slider"
@@ -163,13 +163,14 @@ function Scrubber({ duration, formatLabel, cast }: { cast?: GoogleCastState; dur
         <span className="mobile-player__bar-track" aria-hidden="true">
           <span className="mobile-player__bar-fill" style={{ transform: `scaleX(${shown})` }} />
         </span>
+        {simple && <span className="mobile-player__bar-knob" aria-hidden="true" style={{ left: `${Math.max(0, Math.min(1, shown)) * 100}%` }} />}
       </div>
       )}
       </div>
       <div className="mobile-player__times">
         <span>{formatTrackTime(shownTime)}</span>
         {formatLabel && <span className="mobile-player__format">{formatLabel}</span>}
-        <span>-{formatTrackTime(Math.max(0, duration - shownTime))}</span>
+        <span>{simple ? formatTrackTime(duration) : `-${formatTrackTime(Math.max(0, duration - shownTime))}`}</span>
       </div>
     </div>
   );
@@ -264,7 +265,15 @@ export default function MobilePlayer() {
   const transportRef = useRef<HTMLDivElement>(null);
   const playSlotRef = useRef<HTMLSpanElement>(null);
   const moreWasOpenRef = useRef(false);
-  const [sheet, setSheet] = useState<'queue' | 'lyrics' | 'audio' | 'eq' | 'cast' | null>(null);
+  const [sheet, setSheet] = useState<'queue' | 'lyrics' | 'audio' | 'eq' | 'cast' | 'mode' | null>(null);
+  const [lyricsVisible, setLyricsVisible] = useState(false);
+  const suppressCoverClick = useRef(false);
+  const vinylLayout = vinylTheme && !currentRadio;
+  const showInlineLyrics = vinylLayout && lyricsVisible;
+  const toggleLyrics = () => {
+    if (vinylLayout) setLyricsVisible(value => !value);
+    else setSheet('lyrics');
+  };
   const eqOn = useEqStore(eqActive);
 
 
@@ -327,9 +336,10 @@ export default function MobilePlayer() {
     const target = e.target as Element;
     // Touches inside the queue/lyrics sheets bubble here through the portal.
     if (!e.currentTarget.contains(target)) return;
-    if (target.closest('[role="slider"], input, .mobile-chips')) return;
+    if (target.closest('[role="slider"], input, .mobile-chips, .mobile-player__lyrics-area')) return;
     const touch = e.touches[0];
     const onCover = !!target.closest('.mobile-player__cover') && !currentRadio && !guestFollowsHost;
+    if (target.closest('.mobile-player__cover')) suppressCoverClick.current = false;
     swipeRef.current = { x: touch.clientX, y: touch.clientY, axis: null, onCover, dy: 0, dx: 0 };
   };
   const onTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
@@ -360,6 +370,7 @@ export default function MobilePlayer() {
     // The ref, not state: the last move may not have rendered yet.
     if (swipe?.axis === 'down' && swipe.dy > SWIPE_CLOSE_PX) close();
     else setSwipeY(0);
+    if (swipe?.axis) suppressCoverClick.current = true;
     if (swipe?.axis === 'side') {
       if (swipe.dx <= -SWIPE_SKIP_PX) next();
       else if (swipe.dx >= SWIPE_SKIP_PX) previous();
@@ -367,10 +378,137 @@ export default function MobilePlayer() {
     setCoverX(0);
   };
 
+  // Move the existing metadata and actions into the new layout rather than
+  // creating separate playback or lyrics controllers.
+  const meta = (
+    <div className="mobile-player__meta">
+      <div className="mobile-player__meta-text">
+        <TouchMarquee className="mobile-player__title" measureKey={title}>{title}</TouchMarquee>
+        <TouchMarquee className="mobile-player__artist" measureKey={currentTrack?.id}>
+          {currentTrack && !currentRadio
+            ? <TrackArtistLinks track={currentTrack} onNavigate={navigatePlaybackLibrary} />
+            : t('sidebar.radio')}
+        </TouchMarquee>
+      </div>
+    </div>
+  );
+  const moreButton = (
+    <button
+      type="button"
+      className="mobile-footer-btn mobile-player__more"
+      aria-label={t('player.moreOptions')}
+      aria-haspopup="menu"
+      disabled={!currentTrack || !!currentRadio}
+      onPointerDown={() => { moreWasOpenRef.current = usePlayerStore.getState().contextMenu.isOpen; }}
+      onClick={e => {
+        if (moreWasOpenRef.current) { moreWasOpenRef.current = false; return; }
+        if (!currentTrack) return;
+        prepareTransientUiOpen();
+        const r = e.currentTarget.getBoundingClientRect();
+        openContextMenu(r.right, vinylLayout ? r.bottom : r.top, currentTrack, 'song', undefined, undefined, undefined, undefined, true, undefined, undefined, !vinylLayout, true);
+      }}
+    >
+      <MoreHorizontal size={22} aria-hidden="true" />
+    </button>
+  );
+  const queueButton = (
+    <button
+      type="button"
+      className={vinylLayout ? 'mobile-icon-btn mobile-icon-btn--small' : 'mobile-footer-btn'}
+      onClick={() => setSheet('queue')}
+      aria-label={t('queue.title')}
+      aria-haspopup="dialog"
+    >
+      <ListMusic size={22} aria-hidden="true" />
+    </button>
+  );
+  const shuffleButton = (
+    <button
+      type="button"
+      className={`mobile-icon-btn mobile-icon-btn--small${shuffleMode ? ' is-active' : ''}`}
+      onClick={() => { if (!casting) return toggleShuffleMode(); castCommand('shuffle', Number(!castShuffle)); }}
+      aria-pressed={shuffleMode}
+      aria-label={t('player.shuffle')}
+      disabled={!!currentRadio}
+    >
+      <Shuffle size={22} aria-hidden="true" />
+    </button>
+  );
+  const repeatButton = (
+    <button
+      type="button"
+      className={`mobile-icon-btn mobile-icon-btn--small${repeatMode !== 'off' ? ' is-active' : ''}`}
+      onClick={() => { if (!casting) return toggleRepeat(); castCommand('repeat', (castRepeat + 1) % 3); }}
+      aria-pressed={repeatMode !== 'off'}
+      aria-label={t('player.repeat')}
+      disabled={!!currentRadio}
+    >
+      {repeatMode === 'one' ? <Repeat1 size={22} aria-hidden="true" /> : <Repeat size={22} aria-hidden="true" />}
+    </button>
+  );
+  const audioButton = (
+    <button
+      type="button"
+      className={vinylLayout ? 'mobile-footer-btn' : 'mobile-player__options-btn'}
+      aria-label={t('settings.tabAudio')}
+      aria-haspopup="dialog"
+      onClick={() => setSheet('audio')}
+    >
+      {vinylLayout ? <MoreHorizontal size={22} aria-hidden="true" /> : <ChevronUp size={28} strokeWidth={2.4} aria-hidden="true" />}
+    </button>
+  );
+  const actionRow = (
+    <div className="mobile-player__footer">
+      <button
+        type="button"
+        className={`mobile-footer-btn${isStarred ? ' is-active' : ''}`}
+        onClick={toggleStar}
+        aria-pressed={isStarred}
+        aria-label={isStarred ? t('contextMenu.unfavorite') : t('contextMenu.favorite')}
+        disabled={!currentTrack || !!currentRadio}
+      >
+        <Heart size={22} fill={isStarred ? 'currentColor' : 'none'} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className={`mobile-footer-btn${showInlineLyrics ? ' is-active' : ''}`}
+        onClick={toggleLyrics}
+        aria-label={t('player.lyrics')}
+        aria-pressed={vinylLayout ? showInlineLyrics : undefined}
+        disabled={!!currentRadio}
+      >
+        <MicVocal size={22} aria-hidden="true" />
+      </button>
+      <MobileHubButton className="mobile-footer-btn" />
+      <button
+        type="button"
+        className={`mobile-footer-btn${eqOn ? ' is-active' : ''}`}
+        onClick={() => setSheet('eq')}
+        aria-label={t('settings.eqTitle')}
+      >
+        <SlidersHorizontal size={22} aria-hidden="true" />
+      </button>
+      {vinylLayout ? audioButton : queueButton}
+      {googleCast.isAvailable() && !isLocalSourceKey(currentTrack?.serverId ?? "") && (
+        <button
+          type="button"
+          className={`mobile-footer-btn${casting ? ' is-casting' : ''}`}
+          onClick={() => setSheet('cast')}
+          aria-haspopup="dialog"
+          aria-label={t('cast.title')}
+        >
+          <Cast size={22} aria-hidden="true" />
+        </button>
+      )}
+      {!vinylLayout && moreButton}
+    </div>
+  );
+
   return (
     <div
       className="mobile-player"
-      data-vinyl={vinylTheme && !currentRadio ? true : undefined}
+      data-vinyl={vinylLayout ? true : undefined}
+      data-inline-lyrics={showInlineLyrics ? true : undefined}
       data-player-playing={isPlaying ? true : undefined}
       style={swipeY > 0 ? { ...style, transform: `translateY(${swipeY}px)`, transition: 'none' } : style}
       onTouchStart={onTouchStart}
@@ -382,7 +520,8 @@ export default function MobilePlayer() {
         <button type="button" className="mobile-player__close" onClick={close} aria-label={t('common.back')}>
           <ChevronDown size={30} strokeWidth={2} aria-hidden="true" />
         </button>
-        <PsysonicLogo className="mobile-player__logo" gradientIdSuffix="mobile-player" />
+        {vinylLayout && title ? meta : <PsysonicLogo className="mobile-player__logo" gradientIdSuffix="mobile-player" />}
+        {vinylLayout && title && moreButton}
       </div>
 
       {!title ? (
@@ -393,8 +532,36 @@ export default function MobilePlayer() {
       ) : (
         <>
           <div className="mobile-player__cover-area">
+            {showInlineLyrics ? (
+              <div
+                className="mobile-player__lyrics-area"
+                role="region"
+                aria-label={t('player.lyrics')}
+                onClick={event => {
+                  // An actual lyric row seeks. Only empty space flips the stage.
+                  if (!(event.target as Element).closest('.lyrics-line, .lyrics-plain-line, button, a, input, [role="slider"]')) {
+                    setLyricsVisible(false);
+                  }
+                }}
+              >
+                <LyricsPane currentTrack={currentTrack} />
+              </div>
+            ) : (
             <div
               className="mobile-player__cover"
+              role={vinylLayout ? 'button' : undefined}
+              tabIndex={vinylLayout ? 0 : undefined}
+              aria-label={vinylLayout ? t('player.fsLyricsToggle') : undefined}
+              onClick={vinylLayout ? () => {
+                if (suppressCoverClick.current) { suppressCoverClick.current = false; return; }
+                setLyricsVisible(true);
+              } : undefined}
+              onKeyDown={vinylLayout ? event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  setLyricsVisible(true);
+                }
+              } : undefined}
               style={coverX !== 0 ? { transform: `translateX(${coverX}px)`, opacity: Math.max(0.4, 1 - Math.abs(coverX) / 400), transition: 'none' } : undefined}
             >
               <div className="mobile-player__record">
@@ -406,36 +573,29 @@ export default function MobilePlayer() {
                     {currentRadio ? <Radio size={72} aria-hidden="true" /> : <Music size={72} aria-hidden="true" />}
                   </span>}
               </div>
-              {vinylTheme && !currentRadio && <span className="mobile-player__tonearm" aria-hidden="true" />}
+              {vinylLayout && <span className="mobile-player__tonearm" aria-hidden="true" />}
             </div>
+            )}
           </div>
 
           <div className="mobile-player__body">
-            <div className="mobile-player__meta">
-              <div className="mobile-player__meta-text">
-                <TouchMarquee className="mobile-player__title" measureKey={title}>{title}</TouchMarquee>
-                <TouchMarquee className="mobile-player__artist" measureKey={currentTrack?.id}>
-                  {currentTrack && !currentRadio
-                    ? <TrackArtistLinks track={currentTrack} onNavigate={navigatePlaybackLibrary} />
-                    : t('sidebar.radio')}
-                </TouchMarquee>
-              </div>
-            </div>
+            {vinylLayout ? actionRow : meta}
 
-            {!currentRadio && <Scrubber cast={casting || castLoading ? castState : undefined} duration={casting ? castState.duration || castDuration || 0 : currentTrack?.duration || 0} formatLabel={formatLabel} />}
+            {!currentRadio && <Scrubber cast={casting || castLoading ? castState : undefined} duration={casting ? castState.duration || castDuration || 0 : currentTrack?.duration || 0} formatLabel={formatLabel} simple={vinylLayout} />}
 
             {casting && <CastVolume volume={castState.volume ?? 1} label={t('player.volume')} />}
             <div className="mobile-player__transport" ref={transportRef}>
-              <button
-                type="button"
-                className={`mobile-icon-btn mobile-icon-btn--small${shuffleMode ? ' is-active' : ''}`}
-                onClick={() => { if (!casting) return toggleShuffleMode(); castCommand('shuffle', Number(!castShuffle)); }}
-                aria-pressed={shuffleMode}
-                aria-label={t('player.shuffle')}
-                disabled={!!currentRadio}
-              >
-                <Shuffle size={22} aria-hidden="true" />
-              </button>
+              {vinylLayout ? (
+                <button
+                  type="button"
+                  className={`mobile-icon-btn mobile-icon-btn--small${shuffleMode || repeatMode !== 'off' ? ' is-active' : ''}`}
+                  aria-label={`${t('player.shuffle')} / ${t('player.repeat')}`}
+                  aria-haspopup="dialog"
+                  onClick={() => setSheet('mode')}
+                >
+                  {shuffleMode ? <Shuffle size={22} aria-hidden="true" /> : repeatMode === 'one' ? <Repeat1 size={22} aria-hidden="true" /> : <Repeat size={22} aria-hidden="true" />}
+                </button>
+              ) : shuffleButton}
               <button
                 type="button"
                 className="mobile-icon-btn mobile-icon-btn--large"
@@ -476,101 +636,15 @@ export default function MobilePlayer() {
               >
                 <SkipForward size={36} fill="currentColor" aria-hidden="true" />
               </button>
-              <button
-                type="button"
-                className={`mobile-icon-btn mobile-icon-btn--small${repeatMode !== 'off' ? ' is-active' : ''}`}
-                onClick={() => { if (!casting) return toggleRepeat(); castCommand('repeat', (castRepeat + 1) % 3); }}
-                aria-pressed={repeatMode !== 'off'}
-                aria-label={t('player.repeat')}
-                disabled={!!currentRadio}
-              >
-                {repeatMode === 'one' ? <Repeat1 size={22} aria-hidden="true" /> : <Repeat size={22} aria-hidden="true" />}
-              </button>
+              {vinylLayout ? queueButton : repeatButton}
             </div>
 
-            {/* Transitions and normalization slide up from this arrow (an options sheet over the player). */}
-            <div className="mobile-player__modes">
-              <button
-                type="button"
-                className="mobile-player__options-btn"
-                aria-label={t('settings.tabAudio')}
-                aria-haspopup="dialog"
-                onClick={() => setSheet('audio')}
-              >
-                <ChevronUp size={28} strokeWidth={2.4} aria-hidden="true" />
-              </button>
-            </div>
-
-            {/* Icon-only; the names are the buttons' accessible labels. */}
-            <div className="mobile-player__footer">
-              <button
-                type="button"
-                className={`mobile-footer-btn${isStarred ? ' is-active' : ''}`}
-                onClick={toggleStar}
-                aria-pressed={isStarred}
-                aria-label={isStarred ? t('contextMenu.unfavorite') : t('contextMenu.favorite')}
-                disabled={!currentTrack || !!currentRadio}
-              >
-                <Heart size={22} fill={isStarred ? 'currentColor' : 'none'} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className="mobile-footer-btn"
-                onClick={() => setSheet('lyrics')}
-                aria-label={t('player.lyrics')}
-                disabled={!!currentRadio}
-              >
-                <MicVocal size={22} aria-hidden="true" />
-              </button>
-              <MobileHubButton className="mobile-footer-btn" />
-              <button
-                type="button"
-                className={`mobile-footer-btn${eqOn ? ' is-active' : ''}`}
-                onClick={() => setSheet('eq')}
-                aria-label={t('settings.eqTitle')}
-              >
-                <SlidersHorizontal size={22} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className="mobile-footer-btn"
-                onClick={() => setSheet('queue')}
-                aria-label={t('queue.title')}
-              >
-                <ListMusic size={22} aria-hidden="true" />
-              </button>
-              {googleCast.isAvailable() && !isLocalSourceKey(currentTrack?.serverId ?? "") && (
-                <button
-                  type="button"
-                  className={`mobile-footer-btn${casting ? ' is-casting' : ''}`}
-                  onClick={() => setSheet('cast')}
-                  aria-haspopup="dialog"
-                  aria-label={t('cast.title')}
-                >
-                  <Cast size={22} aria-hidden="true" />
-                </button>
-              )}
-              <button
-                type="button"
-                className="mobile-footer-btn"
-                aria-label={t('player.moreOptions')}
-                aria-haspopup="menu"
-                disabled={!currentTrack || !!currentRadio}
-                // The menu closes on mousedown, which lands before this click:
-                // note on pointerdown whether it was open, so a second tap closes it.
-                onPointerDown={() => { moreWasOpenRef.current = usePlayerStore.getState().contextMenu.isOpen; }}
-                onClick={e => {
-                  if (moreWasOpenRef.current) { moreWasOpenRef.current = false; return; }
-                  if (!currentTrack) return;
-                  prepareTransientUiOpen();
-                  const r = e.currentTarget.getBoundingClientRect();
-                  openContextMenu(r.right, r.top, currentTrack, 'song', undefined, undefined, undefined, undefined, true, undefined, undefined, true, true);
-                }}
-              >
-                <MoreHorizontal size={22} aria-hidden="true" />
-              </button>
-
-            </div>
+            {!vinylLayout && (
+              <>
+                <div className="mobile-player__modes">{audioButton}</div>
+                {actionRow}
+              </>
+            )}
           </div>
         </>
       )}
@@ -589,6 +663,18 @@ export default function MobilePlayer() {
             </button>
           ))}
           {castState.status === 'connected' && <button type="button" onClick={() => googleCast.endSession()}>{t('cast.disconnect')}</button>}
+        </MobileSheet>
+      )}
+      {sheet === 'mode' && (
+        <MobileSheet title={`${t('player.shuffle')} / ${t('player.repeat')}`} onClose={() => setSheet(null)}>
+          <div className="mobile-player__mode-row">
+            <span>{t('player.shuffle')} · {t(shuffleMode ? 'player.shuffleOn' : 'player.shuffleOff')}</span>
+            {shuffleButton}
+          </div>
+          <div className="mobile-player__mode-row">
+            <span>{t('player.repeat')} · {t(repeatMode === 'one' ? 'player.repeatOne' : repeatMode === 'all' ? 'player.repeatAll' : 'player.repeatOff')}</span>
+            {repeatButton}
+          </div>
         </MobileSheet>
       )}
       {sheet === 'queue' && <MobileQueueSheet onClose={() => setSheet(null)} />}

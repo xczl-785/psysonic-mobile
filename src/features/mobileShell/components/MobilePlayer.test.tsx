@@ -225,7 +225,11 @@ it('NetEase vinyl follows real playback and keeps the lyrics entry', async () =>
   act(() => usePlayerStore.setState({ isPlaying:false }));
   expect(root).not.toHaveAttribute('data-player-playing');
   fireEvent.click(screen.getByRole('button',{name:'Lyrics'}));
-  expect(screen.getByRole('dialog',{name:'Lyrics'})).toBeInTheDocument();
+  expect(screen.getByRole('region',{name:'Lyrics'})).toBeInTheDocument();
+  expect(screen.queryByRole('dialog',{name:'Lyrics'})).not.toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'Lyrics'})).toHaveAttribute('aria-pressed','true');
+  fireEvent.click(screen.getByRole('button',{name:'Lyrics'}));
+  expect(root.querySelector('.mobile-player__tonearm')).toBeInTheDocument();
   act(() => useThemeStore.setState({theme:'mocha'}));
   expect(root).not.toHaveAttribute('data-vinyl');
 });

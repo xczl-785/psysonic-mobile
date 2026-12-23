@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useLocation } from 'react-router';
 import { renderWithProviders } from '@/test/helpers/renderWithProviders';
 import { resetAllStores } from '@/test/helpers/storeReset';
@@ -8,6 +8,8 @@ import { registerDefaultCoverInvokeHandlers } from '@/test/mocks/tauri';
 import { swipe } from '@/test/helpers/touch';
 import { useOrbitStore } from '@/features/orbit';
 import { usePlayerStore } from '@/features/playback';
+import { fakeWindowWidth } from '@/test/helpers/windowWidth';
+import { resetShellLayoutQueriesForTests } from '@/features/mobileShell/hooks/useShellLayout';
 import { useHubStore } from '@/features/hub';
 import MobileMiniPlayer from './MobileMiniPlayer';
 
@@ -73,7 +75,7 @@ describe('MobileMiniPlayer', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/');
   });
 
-  it('an Orbit guest gets no Next button (the host skips); the host keeps it', () => {
+  it('the narrow dock exposes the queue for both host and guest, not next', () => {
     seedQueue([makeTrack({ title: 'Track One' })]);
     useOrbitStore.setState({ role: 'guest', phase: 'active' });
     const { unmount } = renderMini();
@@ -81,7 +83,8 @@ describe('MobileMiniPlayer', () => {
     unmount();
     useOrbitStore.setState({ role: 'host', phase: 'active' });
     renderMini();
-    expect(screen.getByRole('button', { name: 'Next Track' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Next Track' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Queue' })).toBeInTheDocument();
   });
 });
 
@@ -94,18 +97,19 @@ describe('MobileMiniPlayer with a hub', () => {
     useHubStore.setState(hubOff);
   });
 
-  it('keeps Next and shows no hub button while no hub is set up', () => {
+  it('keeps the queue and shows no hub button while no hub is set up', () => {
     seedQueue([makeTrack({ title: 'Track One' })]);
     renderMini();
-    expect(screen.getByRole('button', { name: 'Next Track' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Queue' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Play on a device' })).toBeNull();
   });
 
-  it('puts the hub button where Next was once a hub is set up', () => {
+  it('preserves the hub button alongside the queue once a hub is set up', () => {
     useHubStore.setState({ enabled: true, url: 'https://hub.example.com', token: 'secret', status: 'connected' });
     seedQueue([makeTrack({ title: 'Track One' })]);
     renderMini();
     expect(screen.getByRole('button', { name: 'Play on a device' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Queue' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Next Track' })).toBeNull();
   });
 
@@ -126,5 +130,35 @@ describe('MobileMiniPlayer with a hub', () => {
     expect(screen.getByText('Elsewhere')).toBeInTheDocument();
     expect(screen.getByText('Playing on Living Room')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+  });
+});
+
+describe('docked mini player queue', () => {
+  let width: ReturnType<typeof fakeWindowWidth> | undefined;
+  beforeEach(() => {
+    resetAllStores();
+    registerDefaultCoverInvokeHandlers();
+    useHubStore.setState({ enabled: false, url: '', token: '', status: 'off' });
+    resetShellLayoutQueriesForTests();
+  });
+  afterEach(() => { width?.restore(); width = undefined; resetShellLayoutQueriesForTests(); });
+
+  it('opens the actual touch queue without leaving the current page', async () => {
+    width = fakeWindowWidth(390);
+    seedQueue([makeTrack({ title: 'Queued song' })]);
+    renderMini();
+    fireEvent.click(screen.getByRole('button', { name:'Queue' }));
+    expect(await screen.findByRole('heading', { name:'Queue' })).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/');
+    fireEvent.click(screen.getByRole('heading', {name:'Queue'}).parentElement!.querySelector('button.mobile-pill-btn')!);
+    await waitFor(() => expect(screen.queryByRole('heading', { name:'Queue' })).toBeNull());
+  });
+
+  it('keeps the wider cast mini player controls and no redundant queue sheet button', () => {
+    width = fakeWindowWidth(834);
+    seedQueue([makeTrack()]);
+    renderMini();
+    expect(screen.getByRole('button', { name:'Next Track' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name:'Queue' })).toBeNull();
   });
 });

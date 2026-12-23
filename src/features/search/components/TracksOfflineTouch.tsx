@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Play, Shuffle } from 'lucide-react';
 import type { SubsonicSong } from '@/lib/api/subsonicTypes';
-import { MobileVirtualSongList } from '@/features/mobileShell';
+import { MobileCollectionActions, MobileVirtualSongList } from '@/features/mobileShell';
 import { fetchOfflineLocalBrowsableSongPage } from '@/features/offline';
 import { useOrbitSongRowBehavior } from '@/features/orbit';
 import { usePlayerStore } from '@/features/playback';
@@ -49,7 +48,7 @@ export default function TracksOfflineTouch() {
 }
 
 /** Touch playback and context menu shared by index and downloaded-cache rows. */
-export function TracksTouchSongList({ songs }: { songs: SubsonicSong[] }) {
+export function TracksTouchSongList({ songs, partial = false }: { songs: SubsonicSong[]; partial?: boolean }) {
   const { t } = useTranslation();
   const playTrack = usePlayerStore(s => s.playTrack);
   const openContextMenu = usePlayerStore(s => s.openContextMenu);
@@ -63,16 +62,8 @@ export function TracksTouchSongList({ songs }: { songs: SubsonicSong[] }) {
 
   return (
     <>
-      <div className="mobile-album__buttons">
-        <button type="button" className="mobile-album__btn mobile-album__btn--primary" onClick={() => playFrom(songs, 0)}>
-          <Play size={18} fill="currentColor" aria-hidden="true" />
-          {t('common.play')}
-        </button>
-        <button type="button" className="mobile-album__btn" onClick={() => playFrom(shuffled(songs), 0)}>
-          <Shuffle size={19} aria-hidden="true" />
-          {t('albumDetail.shuffle')}
-        </button>
-      </div>
+      <MobileCollectionActions onPlay={() => playFrom(songs, 0)} onShuffle={() => playFrom(shuffled(songs), 0)}
+        playLabel={partial ? t('common.play') : undefined} />
       <MobileVirtualSongList
         songs={songs}
         onPlay={index => playFrom(songs, index)}

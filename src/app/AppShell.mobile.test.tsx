@@ -29,6 +29,15 @@ import { resetShellLayoutQueriesForTests } from '@/features/mobileShell/hooks/us
 import { fakeWindowWidth } from '@/test/helpers/windowWidth';
 import { AppShell } from './AppShell';
 
+const scrollToDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollTo');
+beforeEach(() => {
+  Object.defineProperty(HTMLElement.prototype, 'scrollTo', { configurable: true, value: vi.fn() });
+});
+afterEach(() => {
+  if (scrollToDescriptor) Object.defineProperty(HTMLElement.prototype, 'scrollTo', scrollToDescriptor);
+  else Reflect.deleteProperty(HTMLElement.prototype, 'scrollTo');
+});
+
 describe('AppShell in the touch shell build', () => {
   beforeEach(() => {
     resetAllStores();
@@ -47,7 +56,8 @@ describe('AppShell in the touch shell build', () => {
 
     expect(container.querySelector('.mobile-tabbar')).not.toBeNull();
     expect(container.querySelector('.mobile-miniplayer')).toHaveTextContent('Song');
-    expect(container.querySelector('.mobile-mainstage-header')).not.toBeNull();
+    expect(container.querySelector('.mobile-global-header')).not.toBeNull();
+    expect(container.querySelector('.mobile-bottom-dock .mobile-miniplayer + .mobile-tabbar')).not.toBeNull();
 
     expect(container.querySelector('.sidebar')).toBeNull();
     expect(container.querySelector('.content-header')).toBeNull();

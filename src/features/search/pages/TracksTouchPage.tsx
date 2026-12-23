@@ -7,6 +7,8 @@ import { useSongBrowseList } from '@/features/search/hooks/useSongBrowseList';
 import { useInpageScrollSentinel } from '@/lib/hooks/useInpageScrollSentinel';
 import { APP_MAIN_SCROLL_VIEWPORT_ID } from '@/constants/appScroll';
 import { useTranslation } from 'react-i18next';
+import { Music2 } from 'lucide-react';
+import { MobileCollectionHeader } from '@/features/mobileShell';
 
 const getScrollRoot = () => document.getElementById(APP_MAIN_SCROLL_VIEWPORT_ID);
 
@@ -23,7 +25,10 @@ function TracksIndexedTouch() {
   });
   return (
     <>
-      {songs.length > 0 && <TracksTouchSongList songs={songs} />}
+      <MobileCollectionHeader title={t('login.localLibrary')}
+        cover={<Music2 size={35} aria-hidden="true" />} coverClassName="mobile-collection-header__symbol"
+        meta={hasSearched && !hasMore ? t('playlists.songs', { count: songs.length }) : undefined} />
+      {songs.length > 0 && <TracksTouchSongList songs={songs} partial={hasMore} />}
       {loading && <p className="mobile-downloads__empty">{t('common.loading')}</p>}
       {!loading && hasSearched && songs.length === 0 && (
         <p className="mobile-downloads__empty">{t('tracks.count', { count: 0 })}</p>
@@ -44,7 +49,7 @@ export default function TracksTouchPage() {
     .some(id => state.servers.some(server => server.id === id && server.kind === 'local')));
   return (
     <div className="content-body animate-fade-in tracks-page tracks-page--touch">
-      <TracksPageChrome hideDiscoveryChrome={nativeCatalog || offlineBrowseActive} />
+      {!nativeCatalog && <TracksPageChrome hideDiscoveryChrome={offlineBrowseActive} />}
       {nativeCatalog ? <TracksIndexedTouch /> : offlineBrowseActive && <TracksOfflineTouch />}
     </div>
   );

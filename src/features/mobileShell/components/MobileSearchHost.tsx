@@ -5,8 +5,8 @@ import { OPEN_SEARCH_EVENT } from '@/lib/dom/openSearch';
 import { forgetSearchReturn, takeSearchReturn } from '@/features/mobileShell/utils/searchReturn';
 
 /**
- * The search overlay of the touch shell, in every layout: the tab bar's search tab, the
- * search field of the sidebar layouts and the pages' own search fields all open it through
+ * The search overlay of the touch shell, in every layout: the global phone
+ * search field, the search field of the sidebar layouts and the pages' own search fields all open it through
  * `requestOpenSearch()`.
  */
 export default function MobileSearchHost() {

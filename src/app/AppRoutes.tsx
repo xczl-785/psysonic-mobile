@@ -1,4 +1,4 @@
-import { lazy, Profiler, useEffect } from 'react';
+import { lazy, Profiler, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { lazyLoadAlbumsPage } from '@/features/album/utils/albumBrowseRoutePrefetch';
 import { lazyLoadArtistsPage } from '@/features/artist/utils/artistBrowseRoutePrefetch';
@@ -7,7 +7,8 @@ import { MobilePlayer } from '@/features/mobileShell/shell';
 import { IS_ANDROID, IS_MOBILE_SHELL } from '@/lib/util/platform';
 import { ANDROID_ALARM_AVAILABLE } from '@/features/mobileShell/alarm/alarmAvailability';
 import { useIsMobile } from '@/lib/hooks/useIsMobile';
-import { useSidebarStore } from '@/features/sidebar';
+import { DEFAULT_SIDEBAR_ITEMS, useSidebarStore } from '@/features/sidebar';
+import { useShellLayout } from '@/features/mobileShell/hooks/useShellLayout';
 import { useAuthStore } from '../store/authStore';
 import { useLuckyMixAvailable } from '@/features/randomMix';
 import { resolveStartRoute } from '@/features/sidebar';
@@ -68,9 +69,17 @@ const MobileAlarmPage = lazy(() => import('@/features/mobileShell/alarm/MobileAl
  */
 function MainstageRoute() {
   const items = useSidebarStore(s => s.items);
+  const shellLayout = useShellLayout();
+  const [initialShellLayout] = useState(shellLayout);
+  const defaultNavigation = items.length === DEFAULT_SIDEBAR_ITEMS.length && items.every(
+    (item, i) => item.id === DEFAULT_SIDEBAR_ITEMS[i].id && item.visible === DEFAULT_SIDEBAR_ITEMS[i].visible,
+  );
   const randomNavMode = useAuthStore(s => s.randomNavMode);
   const luckyMixAvailable = useLuckyMixAvailable() && randomNavMode === 'separate';
   const mainstageVisible = items.find(i => i.id === 'mainstage')?.visible ?? true;
+  if (IS_MOBILE_SHELL && initialShellLayout === 'narrow' && defaultNavigation) {
+    return <Navigate to="/library" replace />;
+  }
   if (mainstageVisible) return <MainstagePage />;
   const target = resolveStartRoute(items, randomNavMode, luckyMixAvailable);
   return target ? <Navigate to={target} replace /> : <MainstagePage />;
@@ -105,6 +114,7 @@ export default function AppRoutes() {
     >
     <Routes>
       <Route path="/" element={<MainstageRoute />} />
+      {IS_MOBILE_SHELL && <Route path="/mainstage" element={<MainstagePage />} />}
       <Route path="/albums" element={<Albums />} />
       {/* Touch: a discovery page instead of the browse-all list. */}
       <Route path="/tracks" element={IS_MOBILE_SHELL ? <TracksTouchPage /> : <SearchBrowsePage />} />

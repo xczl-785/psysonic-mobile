@@ -1,4 +1,5 @@
 export const favorites = {
+  likedMusic: '我喜欢的音乐',
   title: '收藏夹',
   empty: '您还没有保存任何收藏。',
   artists: '艺术家',

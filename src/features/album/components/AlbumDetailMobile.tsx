@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Heart, MoreHorizontal, Play, Shuffle } from 'lucide-react';
+import { Heart, MoreHorizontal, Music2 } from 'lucide-react';
 import type { SubsonicAlbum, SubsonicOpenArtistRef, SubsonicSong } from '@/lib/api/subsonicTypes';
 import type { Track } from '@/lib/media/trackTypes';
 import { songToTrack } from '@/lib/media/songToTrack';
@@ -10,7 +10,7 @@ import { ownedEntityKey } from '@/lib/util/ownedEntityKey';
 import { buildArtistDetailPath } from '@/lib/navigation/detailServerScope';
 import { sameQueueTrack, usePlayerStore } from '@/features/playback';
 import { prepareTransientUiOpen } from '@/lib/dom/transientUi';
-import { MobileBackButton, MobileDownloadButton, MobileTrackCheck, useMobileTrackSelection, type MobileDownloadStatus } from '@/features/mobileShell';
+import { MobileBackButton, MobileCollectionHeader, MobileCollectionActions, MobileDownloadButton, MobileTrackCheck, useMobileTrackSelection, type MobileDownloadStatus } from '@/features/mobileShell';
 import { meteredPinKey } from '@/features/offline';
 import { fetchAlbumRecordLabels } from '@/lib/library/albumRecordLabels';
 import AlbumCard from '@/features/album/components/AlbumCard';
@@ -197,35 +197,20 @@ export default function AlbumDetailMobile({
         </div>
       </div>
 
-      <div className="mobile-album__hero">
-        <div className="mobile-album__cover">
-          {coverUrl ? <img src={coverUrl} alt="" /> : null}
-        </div>
-        <h1 className="mobile-album__title">{info.name}</h1>
-        {primaryArtist && (
-          <button
-            type="button"
-            className="mobile-album__artist"
-            onClick={() => primaryArtist.id && navigate(buildArtistDetailPath(primaryArtist.id, { serverId }))}
-          >
+      <MobileCollectionHeader
+        title={info.name}
+        cover={coverUrl ? <img src={coverUrl} alt="" /> : <Music2 size={32} aria-hidden="true" />}
+        coverClassName={coverUrl ? undefined : "mobile-collection-header__symbol"}
+        detail={primaryArtist && (
+          <button type="button" className="mobile-album__artist"
+            onClick={() => primaryArtist.id && navigate(buildArtistDetailPath(primaryArtist.id, { serverId }))}>
             {artistRefs.map(a => a.name).filter(Boolean).join(', ')}
           </button>
         )}
-        {meta && <span className="mobile-album__meta">{meta}</span>}
-      </div>
-
+        meta={meta}
+      />
       <AlbumNotes comment={comment} description={description} expandOnTap />
-
-      <div className="mobile-album__buttons">
-        <button type="button" className="mobile-album__btn mobile-album__btn--primary" onClick={onPlayAll}>
-          <Play size={18} fill="currentColor" aria-hidden="true" />
-          {t('common.play')}
-        </button>
-        <button type="button" className="mobile-album__btn" onClick={onShuffleAll}>
-          <Shuffle size={19} aria-hidden="true" />
-          {t('albumDetail.shuffle')}
-        </button>
-      </div>
+      <MobileCollectionActions disabled={songs.length === 0} onPlay={onPlayAll} onShuffle={onShuffleAll} />
 
       {discs.map(([disc, discSongs]) => (
         <section key={disc} className="mobile-album__disc">

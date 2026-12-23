@@ -1,4 +1,5 @@
 export const favorites = {
+  likedMusic: 'Musikk jeg liker',
   title: 'Favoritter',
   empty: "Du har ikke lagret noen favoritter ennå.",
   artists: 'Artister',

@@ -6,6 +6,7 @@ describe('offline redirect in the touch shell', () => {
 
   it('keeps the Mainstage and the Library tab open', () => {
     expect(onDisconnect('/').kind).toBe('stay-reload');
+    expect(onDisconnect('/mainstage').kind).toBe('stay-reload');
     expect(onDisconnect('/library').kind).toBe('stay-reload');
   });
 

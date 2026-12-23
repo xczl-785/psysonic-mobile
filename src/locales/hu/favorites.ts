@@ -1,4 +1,5 @@
 export const favorites = {
+  likedMusic: 'Kedvenc zenéim',
   title: 'Kedvencek',
   empty: 'Még nem mentettél kedvenceket.',
   artists: 'Előadók',

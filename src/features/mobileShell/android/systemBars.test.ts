@@ -16,3 +16,27 @@ it('calls Android native contrast bridge at startup and on palette changes', asy
     await vi.waitFor(()=>expect(setDarkBackground).toHaveBeenCalledWith(false));
   } finally { stop(); }
 });
+
+it('uses actual navigation inset in CSS pixels and refreshes it across viewport changes', () => {
+  const requestNavigationInset = vi.fn();
+  const originalDpr = window.devicePixelRatio;
+  Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 2 });
+  window.PsysonicAndroidShell = { setDarkBackground: vi.fn(), requestNavigationInset };
+  const stop = installMobileSystemBars();
+  try {
+    expect(requestNavigationInset).toHaveBeenCalledTimes(1);
+    window.__psyAndroidNavigationInset?.(48);
+    expect(document.documentElement.style.getPropertyValue('--mobile-native-nav-bottom')).toBe('24px');
+    window.__psyAndroidNavigationInset?.(-1);
+    expect(document.documentElement.style.getPropertyValue('--mobile-native-nav-bottom')).toBe('24px');
+    window.dispatchEvent(new Event('resize'));
+    expect(requestNavigationInset).toHaveBeenCalledTimes(2);
+    window.__psyAndroidNavigationInset?.(96);
+    expect(document.documentElement.style.getPropertyValue('--mobile-native-nav-bottom')).toBe('48px');
+  } finally {
+    stop();
+    Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: originalDpr });
+  }
+  expect(window.__psyAndroidNavigationInset).toBeUndefined();
+  expect(document.documentElement.style.getPropertyValue('--mobile-native-nav-bottom')).toBe('');
+});

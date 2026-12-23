@@ -5,7 +5,7 @@ import { renderWithProviders } from '@/test/helpers/renderWithProviders';
 import { resetAllStores } from '@/test/helpers/storeReset';
 import { makeInitialOrbitState, ORBIT_DEFAULT_SETTINGS } from '@/features/orbit/api/orbit';
 import { useOrbitStore } from '@/features/orbit';
-import { MOBILE_BARS_ATTR } from '@/features/mobileShell/hooks/useCollapseBarsOnScroll';
+import { useSidebarStore } from '@/features/sidebar';
 import MobileTabBar from './MobileTabBar';
 
 function session(role: 'host' | 'guest', guestSuggestions: number) {
@@ -43,17 +43,15 @@ describe('MobileTabBar Orbit tab', () => {
   });
 });
 
-describe('MobileTabBar folded', () => {
+describe('MobileTabBar fixed navigation', () => {
   beforeEach(() => {
     resetAllStores();
   });
 
-  it('a tap on the folded tab button unfolds the tabs instead of switching page', () => {
+  it('a tap navigates to explicit Mainstage, never just unfolds', () => {
     renderWithProviders(<MobileTabBar />, { route: '/library' });
-    document.documentElement.setAttribute(MOBILE_BARS_ATTR, 'collapsed');
     fireEvent.click(screen.getByRole('button', { name: /Mainstage/ }));
-    expect(document.documentElement.hasAttribute(MOBILE_BARS_ATTR)).toBe(false);
-    expect(screen.getByRole('button', { name: /Library/ })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: /Mainstage/ })).toHaveAttribute('aria-current', 'page');
   });
 });
 
@@ -66,15 +64,34 @@ it('keeps local playlists available without a remote Orbit tab',()=>{
   expect(screen.queryByRole('button',{name:/Orbit/})).toBeNull();
 });
 
-it('the local NetEase shell keeps exactly four tabs, including search', () => {
+it('the local NetEase shell has three tabs and search is not a bottom action', () => {
   resetAllStores();
   const id=useAuthStore.getState().addServer({kind:'local',name:'Local',url:'',username:'',password:''});
   useAuthStore.getState().setActiveServer(id);
   document.documentElement.setAttribute('data-theme','netease-light');
   try {
     renderWithProviders(<MobileTabBar/>,{route:'/library'});
-    expect(screen.getAllByRole('button')).toHaveLength(4);
+    expect(screen.getAllByRole('button')).toHaveLength(3);
     expect(screen.getByRole('button',{name:/Library/})).toHaveAttribute('aria-current','page');
-    expect(screen.getByRole('button',{name:/Search/})).toBeInTheDocument();
+    expect(screen.queryByRole('button',{name:/Search/})).toBeNull();
+    expect(screen.getAllByRole('button')[0]).toHaveTextContent('Library');
   } finally { document.documentElement.removeAttribute('data-theme'); }
+});
+
+it('remote mode keeps four tabs and no bottom search', () => {
+  resetAllStores();
+  renderWithProviders(<MobileTabBar />, { route: '/library' });
+  expect(screen.getAllByRole('button')).toHaveLength(4);
+  expect(orbitTab()).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Search/ })).toBeNull();
+});
+
+it('honours a previously hidden Mainstage', () => {
+  useSidebarStore.getState().toggleItem('mainstage');
+  try {
+    renderWithProviders(<MobileTabBar />, { route: '/library' });
+    expect(screen.queryByRole('button', { name: 'Mainstage' })).toBeNull();
+  } finally {
+    useSidebarStore.getState().reset();
+  }
 });

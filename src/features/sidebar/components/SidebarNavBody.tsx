@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { AudioLines, ChevronRight, HardDriveDownload, Settings } from 'lucide-react';
 import type { SidebarItemConfig } from '@/features/sidebar/store/sidebarStore';
@@ -72,6 +72,7 @@ export default function SidebarNavBody(props: Props) {
     isSyncing, syncJobDone, syncJobSkip, syncJobFail, syncJobTotal,
   } = props;
   const { t } = useTranslation();
+  const { pathname } = useLocation();
   const playlistListSortKey = usePlaylistLayoutStore(s => s.listSortKey);
   const setPlaylistListSortKey = usePlaylistLayoutStore(s => s.setListSortKey);
   const playlistSortOptions = usePlaylistListSortOptions();
@@ -173,7 +174,7 @@ export default function SidebarNavBody(props: Props) {
           ) : isCollapsed ? (
             <NavLink
               key={item.to}
-              to={item.to}
+              to={item.to === '/' && pathname === '/mainstage' ? '/mainstage' : item.to}
               end={item.to === '/'}
               className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
               data-tooltip={isCollapsed ? t(item.labelKey, { defaultValue: item.defaultLabel }) : undefined}
@@ -197,7 +198,7 @@ export default function SidebarNavBody(props: Props) {
               style={navDnd && dndRow ? { touchAction: 'none' } : undefined}
             >
               <NavLink
-                to={item.to}
+                to={item.to === '/' && pathname === '/mainstage' ? '/mainstage' : item.to}
                 end={item.to === '/'}
                 className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
                 data-tooltip={isCollapsed ? t(item.labelKey, { defaultValue: item.defaultLabel }) : undefined}

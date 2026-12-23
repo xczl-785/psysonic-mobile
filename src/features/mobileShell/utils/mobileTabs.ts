@@ -1,7 +1,7 @@
 export type MobileTabId = 'mainstage' | 'library' | 'orbit' | 'playlists';
 
 export const MOBILE_TAB_ROOTS: Record<MobileTabId, string> = {
-  mainstage: '/',
+  mainstage: '/mainstage',
   library: '/library',
   orbit: '/orbit',
   playlists: '/playlists',
@@ -21,7 +21,7 @@ function matchesRoute(pathname: string, route: string): boolean {
 
 /** The tab a route belongs to; `null` for pages outside the tabs (settings, help, …). */
 export function activeMobileTab(pathname: string): MobileTabId | null {
-  if (pathname === '/') return 'mainstage';
+  if (pathname === '/' || pathname === '/mainstage') return 'mainstage';
   if (matchesRoute(pathname, '/orbit')) return 'orbit';
   if (matchesRoute(pathname, '/playlists')) return 'playlists';
   if (LIBRARY_ROUTES.some(route => matchesRoute(pathname, route))) return 'library';
@@ -29,7 +29,7 @@ export function activeMobileTab(pathname: string): MobileTabId | null {
 }
 
 export function isMobileTabRoot(pathname: string): boolean {
-  return Object.values(MOBILE_TAB_ROOTS).includes(pathname);
+  return pathname === '/' || Object.values(MOBILE_TAB_ROOTS).includes(pathname);
 }
 
 /** Pages whose touch layout draws its own top row (back button + actions). */

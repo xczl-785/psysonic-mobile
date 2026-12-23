@@ -1,10 +1,7 @@
 import { useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Shuffle, TrendingUp } from 'lucide-react';
-import PsysonicLogo from '@/ui/PsysonicLogo';
-import SantaHat from '@/ui/SantaHat';
-import NewYearFireworks from '@/ui/NewYearFireworks';
-import { useBrandDecoration } from '@/lib/seasonal/brandDecoration';
+import { Search, Shuffle, TrendingUp } from 'lucide-react';
+import { requestOpenSearch } from '@/lib/dom/openSearch';
 import { useAuthStore } from '@/store/authStore';
 import { useOfflineBrowseActive } from '@/features/offline';
 import type { ConnectionStatus } from '@/lib/hooks/useConnectionStatus';
@@ -21,13 +18,10 @@ interface Props {
   isLan: boolean;
 }
 
-function MainstageHeader(props: Props) {
+function MainstageHeader() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const randomNavMode = useAuthStore(s => s.randomNavMode);
-  const brandDecoration = useBrandDecoration();
-  // In the sidebar layouts the wordmark is in the sidebar and the buttons are in the top bar.
-  const sidebarLayout = useShellLayout() !== 'narrow';
   // Mix and Most Played come from the server; offline the Mainstage shows only what is on the device.
   const offline = useOfflineBrowseActive();
   const mixHub = randomNavMode === 'hub';
@@ -36,19 +30,6 @@ function MainstageHeader(props: Props) {
   return (
     <header className="mobile-mainstage-header">
       <MobilePullToRefresh />
-      {!sidebarLayout && (
-        <div className="mobile-mainstage-header__brand">
-          {/* Seasonal decoration on the wordmark, as on the desktop sidebar: hat on the "P", fireworks behind the waves. */}
-          <span className="mobile-brand-mark">
-            <PsysonicLogo className="mobile-mainstage-header__logo" gradientIdSuffix="mobile-mainstage" />
-            {brandDecoration === 'santaHat' && <SantaHat className="mobile-brand-hat" />}
-            {brandDecoration === 'newYear' && <NewYearFireworks className="mobile-brand-fireworks" />}
-          </span>
-          {/* Two spacers: the chip sits centred between the logo and the round buttons. */}
-          <span className="mobile-mainstage-header__spacer" />
-          <MobileHeaderActions {...props} />
-        </div>
-      )}
       <h1 className="mobile-large-title">{t('sidebar.mainstage')}</h1>
       {!offline && (
         <div className="mobile-quick-cards">
@@ -66,12 +47,26 @@ function MainstageHeader(props: Props) {
   );
 }
 
-/** Route-dependent top of the scroll area: brand header on Mainstage, back bar on sub-pages. */
-export default function MobileTopBar(props: Props) {
+/** Phone-wide search and source/settings entry. Outside page scrollers. */
+export function MobileGlobalHeader(props: Props) {
+  const { t } = useTranslation();
+  return (
+    <header className="mobile-global-header">
+      <button type="button" className="mobile-search-field mobile-global-header__search" onClick={() => requestOpenSearch()}>
+        <Search size={18} aria-hidden="true" />
+        <span>{t('search.title')}</span>
+      </button>
+      <MobileHeaderActions {...props} />
+    </header>
+  );
+}
+
+/** Route-dependent top of the scroll area: Mainstage content and sub-page back bar. */
+export default function MobileTopBar() {
   const { pathname } = useLocation();
   // Tablets: a page the sidebar opens is a top level and needs no back bar.
   const sidebarRoot = useShellLayout() !== 'narrow' && isTouchSidebarRoot(pathname);
-  if (pathname === '/') return <MainstageHeader {...props} />;
+  if (pathname === '/' || pathname === '/mainstage') return <MainstageHeader />;
   if (sidebarRoot || isMobileTabRoot(pathname) || hasOwnMobileHeader(pathname)) return null;
   return (
     <div className="mobile-back-bar">

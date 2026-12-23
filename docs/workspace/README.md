@@ -11,3 +11,5 @@
 - [手机网易云双主题 UI](mobile-netease-ui.md)：工程改动与验证证据，含个人 Tag 打包试跑边界。
 
 - [Android 本地曲库修复](android-local-library-fix.md)：RC1 复现、release JNI 根因、模拟器及回归验证。
+
+- [手机网易云布局重构](mobile-netease-layout.md)：壳层、集合页、独立黑胶播放器及 API35 模拟器交审。

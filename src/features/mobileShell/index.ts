@@ -25,3 +25,5 @@ export { default as MobileThemePreview } from './components/MobileThemePreview';
 export { rememberSearchReturn } from './utils/searchReturn';
 export { useMobileScreenStore } from './store/mobileScreenStore';
 export { useMobilePlaybackStore } from './store/mobilePlaybackStore';
+
+export { default as MobileCollectionHeader, MobileCollectionActions } from './components/MobileCollectionHeader';

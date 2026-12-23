@@ -106,7 +106,7 @@ describe('AlbumDetailMobile', () => {
     expect(notes?.textContent).toContain('Third studio album.');
     expect(screen.getByText('Metal · FLAC 900 kbps · 10:00').compareDocumentPosition(notes as Node))
       .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(notes?.compareDocumentPosition(screen.getByRole('button', { name: 'Play' })))
+    expect(notes?.compareDocumentPosition(screen.getByRole('button', { name: 'Play All' })))
       .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
@@ -117,7 +117,7 @@ describe('AlbumDetailMobile', () => {
 
   it('play and shuffle start the album', () => {
     const props = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Play All' }));
     fireEvent.click(screen.getByRole('button', { name: 'Shuffle' }));
     expect(props.onPlayAll).toHaveBeenCalledTimes(1);
     expect(props.onShuffleAll).toHaveBeenCalledTimes(1);

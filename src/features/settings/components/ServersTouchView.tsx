@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useState } from 'react';
+import { useLocation } from 'react-router';
 import { Trans, useTranslation } from 'react-i18next';
 import { openExternalUrl as openUrl } from '@/lib/api/externalLink';
 import {
@@ -235,7 +236,11 @@ export function ServersTouchView(props: Props) {
     onTestConnection, onUseServer, onLogout,
   } = props;
   const { t } = useTranslation();
-  const [detailId, setDetailId] = useState<string | null>(null);
+  const location = useLocation();
+  const [detailId, setDetailId] = useState<string | null>(() => {
+    const requested = (location.state as { localSourceId?: string } | null)?.localSourceId;
+    return servers.some(server => server.id === requested && server.kind === 'local') ? requested! : null;
+  });
   const detail = servers.find(server => server.id === detailId) ?? null;
   const editing = servers.find(server => server.id === editingServerId) ?? null;
 

@@ -4,6 +4,7 @@ import { activeMobileTab, hasOwnMobileHeader, isMobileTabRoot } from './mobileTa
 describe('activeMobileTab', () => {
   it('maps tab roots to their tab', () => {
     expect(activeMobileTab('/')).toBe('mainstage');
+    expect(activeMobileTab('/mainstage')).toBe('mainstage');
     expect(activeMobileTab('/library')).toBe('library');
     expect(activeMobileTab('/orbit')).toBe('orbit');
     expect(activeMobileTab('/playlists')).toBe('playlists');
@@ -33,6 +34,7 @@ describe('activeMobileTab', () => {
 describe('isMobileTabRoot', () => {
   it('is true only for the four tab roots', () => {
     expect(isMobileTabRoot('/')).toBe(true);
+    expect(isMobileTabRoot('/mainstage')).toBe(true);
     expect(isMobileTabRoot('/library')).toBe(true);
     expect(isMobileTabRoot('/albums')).toBe(false);
     expect(isMobileTabRoot('/playlists/42')).toBe(false);

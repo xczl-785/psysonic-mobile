@@ -13,6 +13,9 @@ export function useMobileBack(): () => void {
   return useCallback(() => {
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
     if (idx > 0) navigate(-1);
-    else navigate(MOBILE_TAB_ROOTS[activeMobileTab(pathname) ?? 'mainstage'], { replace: true });
+    else {
+      const tab = activeMobileTab(pathname);
+      navigate(tab ? MOBILE_TAB_ROOTS[tab] : '/', { replace: true });
+    }
   }, [navigate, pathname]);
 }
