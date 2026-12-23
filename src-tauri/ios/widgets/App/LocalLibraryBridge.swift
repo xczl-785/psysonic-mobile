@@ -69,9 +69,10 @@ final class PsysonicLocalLibrary: NSObject, UIDocumentPickerDelegate {
             defer { url.stopAccessingSecurityScopedResource() }
             let keys: Set<URLResourceKey> = [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey]
             var failed = false
-            guard let enumerator = FileManager.default.enumerator(at: url, includingPropertiesForKeys: Array(keys),
+            let canonicalRoot = url.resolvingSymlinksInPath().standardizedFileURL
+            guard let enumerator = FileManager.default.enumerator(at: canonicalRoot, includingPropertiesForKeys: Array(keys),
                 options: [.skipsPackageDescendants], errorHandler: { _, _ in failed = true; return false }) else { return nil }
-            let base = url.standardizedFileURL.path + "/"
+            let base = canonicalRoot.path + "/"
             var entries: [[String: Any]] = []
             for case let child as URL in enumerator {
                 let values = try child.resourceValues(forKeys: keys)
@@ -95,9 +96,11 @@ final class PsysonicLocalLibrary: NSObject, UIDocumentPickerDelegate {
             let root = try root(id as String)
             var keep = false
             defer { if !keep { root.stopAccessingSecurityScopedResource() } }
-            let child = root.appendingPathComponent(relative)
-            guard child.resolvingSymlinksInPath().path == child.standardizedFileURL.path,
-                  child.standardizedFileURL.path.hasPrefix(root.standardizedFileURL.path + "/") else { return nil }
+            let canonicalRoot = root.resolvingSymlinksInPath().standardizedFileURL
+            let child = canonicalRoot.appendingPathComponent(relative).standardizedFileURL
+            let resolved = child.resolvingSymlinksInPath().standardizedFileURL
+            guard resolved.path == child.path,
+                  resolved.path.hasPrefix(canonicalRoot.path + "/") else { return nil }
             let values = try child.resourceValues(forKeys: [.isRegularFileKey, .isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey])
             guard values.isRegularFile == true else { return nil }
             if values.isUbiquitousItem == true && values.ubiquitousItemDownloadingStatus != .current { return nil }
