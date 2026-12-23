@@ -45,7 +45,8 @@ import { usePlaylistRouteEffects } from '@/features/playlist/hooks/usePlaylistRo
 import { useBulkPlPickerOutsideClick } from '@/features/playlist/hooks/useBulkPlPickerOutsideClick';
 import { usePlaylistDnDReorder } from '@/features/playlist/hooks/usePlaylistDnDReorder';
 import { useOfflineBrowseContext } from '@/features/offline';
-import { offlineActionPolicy } from '@/features/offline';
+import { useOfflineActionPolicy } from '@/features/offline';
+import { exportLocalPlaylist } from '@/lib/api/localPlaylists';
 import { readDetailServerId } from '@/lib/navigation/detailServerScope';
 import { ownedEntityKey } from '@/lib/util/ownedEntityKey';
 import { playlistDetailControls } from '@/features/playlist/utils/playlistSmartUx';
@@ -222,7 +223,20 @@ export default function PlaylistDetail() {
     id ? s.lastModified[ownedEntityKey({ id, serverId })] : undefined
   ));
   const { active: offlineBrowseActive } = useOfflineBrowseContext();
-  const actionPolicy = offlineActionPolicy('playlistDetail', offlineBrowseActive);
+  const actionPolicy = useOfflineActionPolicy('playlistDetail', offlineBrowseActive, serverId);
+  const localPlaylist = useAuthStore(s => s.servers.some(server => server.id === serverId && server.kind === 'local'));
+  const [exportingLocal, setExportingLocal] = useState(false);
+  const handleLocalExport = async () => {
+    if (exportingLocal || !id || !serverId || !localPlaylist) return;
+    setExportingLocal(true);
+    try {
+      if (await exportLocalPlaylist(serverId, id)) showToast(t('playlists.exportM3uSuccess'));
+    } catch {
+      showToast(t('playlists.exportM3uError'), 3000, 'error');
+    } finally {
+      setExportingLocal(false);
+    }
+  };
 
   const loadGenerationRef = useRef(0);
   const loadedOwnerKeyRef = useRef<string | null>(null);
@@ -446,6 +460,9 @@ export default function PlaylistDetail() {
         handlePlayAll={handlePlayAll}
         handleShuffleAll={handleShuffleAll}
         handleEnqueueAll={handleEnqueueAll}
+        localPlaylist={localPlaylist}
+        handleLocalExport={handleLocalExport}
+        exportingLocal={exportingLocal}
         handleImportCsv={handleImportCsv}
         handleDownload={handleDownload}
         handleRefreshSmart={handleRefreshSmart}
@@ -567,7 +584,7 @@ export default function PlaylistDetail() {
       )}
 
       {/* ── Suggestions ── */}
-      {!tracksReadOnly && <PlaylistSuggestions
+      {!localPlaylist && !tracksReadOnly && <PlaylistSuggestions
         songs={songs}
         suggestions={suggestions}
         existingIds={existingIds}
@@ -592,6 +609,7 @@ export default function PlaylistDetail() {
 
       {editingMeta && playlist && (
         <PlaylistEditModal
+          localPlaylist={localPlaylist}
           playlist={playlist}
           customCoverId={customCoverId}
           coverQuadIds={coverQuadIds}

@@ -1,3 +1,4 @@
+import { findServerByIdOrIndexKey } from '@/lib/server/serverLookup';
 import { getStarredForServer } from '@/lib/api/subsonicStarRating';
 import {
   libraryAdvancedSearch,
@@ -114,7 +115,7 @@ export async function loadStarredFromLibraryIndex(
   serverId: string,
   preferLocalBytes = false,
 ): Promise<StarredResults> {
-  if (preferLocalBytes && offlineLocalBrowseEnabled(serverId)) {
+  if (preferLocalBytes && findServerByIdOrIndexKey(serverId)?.kind !== 'local' && offlineLocalBrowseEnabled(serverId)) {
     return loadStarredFromBrowsableLocalBytes(serverId);
   }
 
@@ -173,7 +174,8 @@ export async function loadStarredFromAllServersOnline(
   const entries = await Promise.all(
     serverIds.map(async serverId => {
       try {
-        const starred = await getStarredForServer(serverId);
+        const starred = findServerByIdOrIndexKey(serverId)?.kind === 'local' ? await loadStarredFromLibraryIndex(serverId) : await getStarredForServer(serverId);
+        if (findServerByIdOrIndexKey(serverId)?.kind === 'local') return { serverId, starred };
         await libraryReconcileArtistStars({
           serverId,
           starredArtists: starred.artists.map(artist => {

@@ -28,7 +28,7 @@ export function useMobileNavItems(excludeRoutes: ReadonlySet<string>): {
 
   const items = sidebarItems
     .filter(cfg => {
-      if(local && ['favorites','playlists','shared','mostPlayed','radio','deviceSync','statistics'].includes(cfg.id)) return false;
+      if(local && ['shared','radio','deviceSync'].includes(cfg.id)) return false;
       if (!cfg?.visible) return false;
       const item = ALL_NAV_ITEMS[cfg.id];
       if (!item) return false;

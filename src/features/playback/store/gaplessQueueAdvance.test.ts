@@ -22,6 +22,12 @@ import {
   maybeReconcileGaplessFromProgress,
 } from '@/features/playback/store/gaplessQueueAdvance';
 
+const recordSwitch = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock('@/features/playback/store/playListenSession', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/features/playback/store/playListenSession')>(),
+  playListenSessionOnTrackSwitched: recordSwitch,
+}));
+
 const ref = (trackId: string, serverId = 's1'): QueueItemRef => ({ serverId, trackId });
 
 const track = (id: string, extra: Partial<Track> = {}): Track => ({
@@ -64,6 +70,26 @@ describe('applyGaplessQueueAdvance', () => {
     expect(usePlayerStore.getState().queueIndex).toBe(1);
     expect(getPlaybackProgressSnapshot().currentTime).toBe(0);
     expect(getPlaybackProgressSnapshot().progress).toBe(0);
+  });
+
+  it('passes the incoming source to listen accounting in both mixed-queue directions', () => {
+    const local = 'local-aaaaaaaa-bbbb-4444-8ccc-dddddddddddd';
+    const remote = 'srv-remote';
+    const id = 'local-track-abcd';
+    const nativeTrack = track(id, { serverId: local, title: 'Native' });
+    const remoteTrack = track(id, { serverId: remote, title: 'Remote' });
+    seedQueueResolver(local, [nativeTrack]);
+    seedQueueResolver(remote, [remoteTrack]);
+    usePlayerStore.setState({
+      currentTrack: remoteTrack,
+      queueItems: [ref(id, remote), ref(id, local), ref(id, remote)],
+      queueIndex: 0,
+    });
+    recordSwitch.mockClear();
+    expect(applyGaplessQueueAdvance().advanced).toBe(true);
+    expect(recordSwitch).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Native' }), local);
+    expect(applyGaplessQueueAdvance().advanced).toBe(true);
+    expect(recordSwitch).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Remote' }), remote);
   });
 
   it('advances between equal raw ids owned by different servers', () => {

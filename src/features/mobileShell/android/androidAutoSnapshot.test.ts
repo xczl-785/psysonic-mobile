@@ -21,7 +21,7 @@ vi.mock('@/lib/api/subsonicStreamUrl', () => ({
   buildStreamUrlForServer: (_sid: string, id: string) => `https://srv/stream?id=${id}&raw`,
 }));
 vi.mock('@/features/playback/utils/playback/playbackServer', () => ({ playbackCacheKeyForTrack: () => 'srv' }));
-const coverPaths = vi.fn(async (_albums: Array<{ albumId: string }>) => new Map([['a1', '/covers/a1.jpg']]));
+const coverPaths = vi.fn(async (_albums: Array<{ albumId: string }>) => new Map([[JSON.stringify(['srv','a1']), '/covers/a1.jpg']]));
 vi.mock('@/features/mobileShell/car/carplayCovers', () => ({
   carAlbumCoverPaths: (albums: Array<{ albumId: string }>) => coverPaths(albums),
 }));

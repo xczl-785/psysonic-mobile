@@ -163,6 +163,30 @@ describe('resolvePlaybackUrl — precedence', () => {
 });
 
 describe('resolvePlaybackUrlForTrack', () => {
+  it('uses the queue owner rather than a stale direct URL or a same-id track from another source', () => {
+    const remote = useAuthStore.getState().activeServerId!;
+    const local = useAuthStore.getState().addServer({
+      name: 'Folder', url: '', username: '', password: '', localRoots: ['/music'], kind: 'local',
+    });
+    const id = 'local-track-abc123';
+    const locator = `psysonic-library-local://${local}/${id}`;
+    expect(resolvePlaybackUrlForTrack({ id, serverId: remote, directStreamUrl: 'https://example.invalid/stale' }, local))
+      .toBe(locator);
+    // A remote item can have the same raw id, but it is still a remote track.
+    expect(resolvePlaybackUrlForTrack({ id, serverId: local, directStreamUrl: locator }, remote))
+      .toMatch(/^https:\/\/music\.example\.com\/rest\/stream\.view\?/);
+    expect(resolvePlaybackUrlForTrack({ id, serverId: remote }, local)).toBe(locator);
+    useAuthStore.getState().setActiveServer(local);
+    expect(resolvePlaybackUrlForTrack({ id, serverId: remote })).toMatch(/^https:/);
+  });
+
+  it('keeps an orphaned local queue ref out of the active remote stream builder', () => {
+    const owner = 'local-aaaaaaaa-bbbb-4444-8ccc-dddddddddddd';
+    const id = 'local-track-abcd';
+    expect(resolvePlaybackUrlForTrack({ id, serverId: owner, directStreamUrl: 'https://example.invalid/old' }))
+      .toBe('psysonic-library-local://');
+  });
+
   it('returns directStreamUrl when set on the track', () => {
     const url = resolvePlaybackUrlForTrack(
       {

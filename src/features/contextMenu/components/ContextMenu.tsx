@@ -206,7 +206,8 @@ export default function ContextMenu() {
     ? itemServerIds
     : auth.activeServerId ? [auth.activeServerId] : [];
   const ratingSupports = capabilityServerIds.map(
-    serverId => auth.entityRatingSupportByServer[serverId] ?? 'unknown',
+    serverId => auth.servers?.some(server => server.id === serverId && server.kind === 'local')
+      ? 'full' : auth.entityRatingSupportByServer[serverId] ?? 'unknown',
   );
   const entityRatingSupport = ratingSupports.includes('track_only')
     ? 'track_only'
@@ -256,9 +257,14 @@ export default function ContextMenu() {
   const downloadAlbum = downloadAlbumAction;
 
   const { active: offlineBrowseActive } = useOfflineBrowseContext();
+  const ownerRows = Array.isArray(item) ? item : [item];
+  const sourceOwners = [...new Set(ownerRows.flatMap(row => (
+    row && typeof row === 'object' && 'serverId' in row && typeof row.serverId === 'string' ? [row.serverId] : []
+  )))];
   const offlinePolicy = useOfflineActionPolicy(
     contextMenuSurfaceForType(type),
     offlineBrowseActive,
+    sourceOwners.length === 1 ? sourceOwners[0] : undefined,
   );
 
   if (!contextMenu.isOpen || !contextMenu.item) return null;

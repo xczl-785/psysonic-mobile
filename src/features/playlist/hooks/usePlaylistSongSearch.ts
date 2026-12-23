@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type React from 'react';
+import { localPlaylistServer } from '@/lib/api/localPlaylists';
+import { libraryScopeSearchTracks } from '@/lib/api/library/scopeReads';
+import { trackToSong } from '@/lib/library/trackDtoMapping';
 import { search, searchForServer } from '@/lib/api/subsonicSearch';
 import type { SubsonicSong } from '@/lib/api/subsonicTypes';
 
@@ -33,7 +36,12 @@ export function usePlaylistSongSearch(
     searchDebounce.current = setTimeout(async () => {
       setSearching(true);
       try {
-        const res = serverId
+        const local = localPlaylistServer(serverId);
+        const res = local
+          ? { songs: (await libraryScopeSearchTracks(local, {
+              scopes: [{ serverId: local, libraryId: null }], query: searchQuery, limit: 20,
+            })).map(trackToSong) }
+          : serverId
           ? await searchForServer(serverId, searchQuery, { songCount: 20, artistCount: 0, albumCount: 0 })
           : await search(searchQuery, { songCount: 20, artistCount: 0, albumCount: 0 });
         const existingIds = new Set(songs.map(s => s.id));

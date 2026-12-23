@@ -1,3 +1,4 @@
+import { isLocalSourceKey } from '@/lib/server/serverBaseUrl';
 import { useAuthStore } from '@/store/authStore';
 
 export type OfflineSurface =
@@ -51,6 +52,16 @@ const READ_ONLY_MUTATIONS: OfflineActionPolicy = {
   canScrobble: false,
 };
 
+// The local source owns these four write targets in SQLite. Keep the remaining
+// server-only capabilities hidden, regardless of network reachability.
+const NATIVE_PERSONAL_ASSETS: OfflineActionPolicy = {
+  ...READ_ONLY_MUTATIONS,
+  canFavorite: true,
+  canRate: true,
+  canAddToPlaylist: true,
+  canEditPlaylist: true,
+};
+
 /**
  * What server-mutating actions are allowed on a UI surface while offline browse is active.
  * `surface` is reserved for per-surface divergence; today all surfaces share read-only policy.
@@ -60,8 +71,22 @@ export function offlineActionPolicy(_surface: OfflineSurface, active: boolean): 
   return READ_ONLY_MUTATIONS;
 }
 
-/** Local sources are browsable while disconnected but do not have a remote write target. */
-export function useOfflineActionPolicy(surface: OfflineSurface, offline: boolean): OfflineActionPolicy {
-  const local = useAuthStore(s => s.servers?.some(server => server.id === s.activeServerId && server.kind === 'local') === true);
-  return offlineActionPolicy(surface, offline || local);
+/** Resolve the actual source owner first, not the network state of the active view. */
+export function offlineActionPolicyForSource(
+  surface: OfflineSurface,
+  offline: boolean,
+  ownerServerKey: string | null | undefined,
+): OfflineActionPolicy {
+  return isLocalSourceKey(ownerServerKey ?? '')
+    ? NATIVE_PERSONAL_ASSETS
+    : offlineActionPolicy(surface, offline);
+}
+
+export function useOfflineActionPolicy(
+  surface: OfflineSurface,
+  offline: boolean,
+  ownerServerKey?: string | null,
+): OfflineActionPolicy {
+  const activeServerKey = useAuthStore(s => s.activeServerId);
+  return offlineActionPolicyForSource(surface, offline, ownerServerKey ?? activeServerKey);
 }

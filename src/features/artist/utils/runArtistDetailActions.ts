@@ -35,7 +35,10 @@ export async function runArtistEntityRating(deps: RunArtistEntityRatingDeps): Pr
     setArtist(a => (a && a.id === artistId ? { ...a, userRating: rating } : a));
   } catch (err) {
     setArtistEntityRating(ratingAtStart);
-    useAuthStore.getState().setEntityRatingSupport(ownerServerId, 'track_only');
+    const auth = useAuthStore.getState();
+    if (!auth.servers?.some(server => server.id === ownerServerId && server.kind === 'local')) {
+      auth.setEntityRatingSupport(ownerServerId, 'track_only');
+    }
     showToast(
       typeof err === 'string' ? err : err instanceof Error ? err.message : t('entityRating.saveFailed'),
       4500,

@@ -1,3 +1,4 @@
+import {useAuthStore} from '@/store/authStore';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
 import { renderWithProviders } from '@/test/helpers/renderWithProviders';
@@ -54,4 +55,13 @@ describe('MobileTabBar folded', () => {
     expect(document.documentElement.hasAttribute(MOBILE_BARS_ATTR)).toBe(false);
     expect(screen.getByRole('button', { name: /Library/ })).toHaveAttribute('aria-current', 'page');
   });
+});
+
+it('keeps local playlists available without a remote Orbit tab',()=>{
+  resetAllStores();
+  const id=useAuthStore.getState().addServer({kind:'local',name:'Local',url:'',username:'',password:''});
+  useAuthStore.getState().setActiveServer(id);
+  renderWithProviders(<MobileTabBar/>,{route:'/library'});
+  expect(screen.getByRole('button',{name:/Playlists/})).toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:/Orbit/})).toBeNull();
 });

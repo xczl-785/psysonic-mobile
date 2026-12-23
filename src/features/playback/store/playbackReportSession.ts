@@ -1,3 +1,4 @@
+import { isNativeLocalSourceKey } from '@/lib/media/nativeLocalSource';
 import { reportNowPlaying, reportPlayback } from '@/lib/api/subsonicScrobble';
 import type { PlaybackReportState } from '@/lib/api/subsonicTypes';
 import { FEATURE_PLAYBACK_REPORT } from '@/lib/serverCapabilities/catalog';
@@ -110,6 +111,10 @@ export function playbackReportStart(
 ): void {
   if (startScrobbleSession) beginScrobblePlay(trackId, serverId);
   else clearScrobblePlay();
+  if (isNativeLocalSourceKey(serverId)) {
+    void playbackReportStopped();
+    return;
+  }
   if (!serverId || !nowPlayingEnabled()) return;
 
   const prev = session;

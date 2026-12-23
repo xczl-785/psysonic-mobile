@@ -78,6 +78,15 @@ pub fn artist_detail(
                 artist = merge_artist_by_priority(&candidates);
             }
         }
+        // Track-derived candidates do not carry the artist's own preference metadata.
+        // Keep that metadata scoped to the resolved local artist, not a track or a
+        // different server's merged candidate.
+        if crate::local_source::require_local_key(&artist.server_id).is_ok() {
+            if let Some(metadata) = lookup_artist_row(conn, &artist.server_id, &artist.id)? {
+                artist.starred_at = metadata.starred_at;
+                artist.raw_json = metadata.raw_json;
+            }
+        }
         let (own, appears_on): (Vec<_>, Vec<_>) = all_albums.into_iter().partition(|(_, meta)| {
             // The "Various Artists" pseudo-entity has no discography of its own to
             // separate an appears-on set from: every album on that page *is* a

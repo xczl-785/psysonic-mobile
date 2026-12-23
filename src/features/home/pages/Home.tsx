@@ -396,6 +396,9 @@ export default function Home() {
       return Promise.all(pending).then(() => undefined);
     };
 
+    const localListeningScope = serverIds.some(id =>
+      servers.some(server => server.id === id && server.kind === 'local'),
+    );
     const cached = readHomeFeedCache(scopeKey, scopeVersion)
       ?? (offlineBrowseActive ? readHomeFeedCacheStale(scopeKey) : null);
     if (cached) {
@@ -418,7 +421,7 @@ export default function Home() {
       // is instant. Sync/reconnect refreshes also update the currently visible feed.
       const forcedRefresh = syncRefresh || reconnectRefresh || manualRefresh;
       let cancelPrefetch = () => {};
-      if (!offlineBrowseActive || forcedRefresh) {
+      if (!offlineBrowseActive || forcedRefresh || localListeningScope) {
         const prepareNextVisit = () => void (async () => {
           try {
             const freshLoad = startFreshHomeFeed();
@@ -434,7 +437,7 @@ export default function Home() {
               return;
             }
             writeHomeFeedCache(fresh);
-            const applyCurrentRefresh = syncRefresh || reconnectRefresh || manualRefresh;
+            const applyCurrentRefresh = syncRefresh || reconnectRefresh || manualRefresh || localListeningScope;
             if (applyCurrentRefresh) applyFeedSnapshot(fresh);
             finishManualRefresh();
             void patchChronologicalFeeds(freshLoad.chronological, applyCurrentRefresh);

@@ -1,3 +1,4 @@
+import { isNativeLocalSourceKey } from '@/lib/media/nativeLocalSource';
 import { findServerByIdOrIndexKey } from '@/lib/server/serverLookup';
 import { scrobbleSong } from '@/lib/api/subsonicScrobble';
 import { structuredArtistNames } from '@/lib/api/openArtistRefs';
@@ -45,7 +46,7 @@ export function submitTrackScrobble(
   serverId: string,
   startedAtMs: number,
 ): void {
-  if (findServerByIdOrIndexKey(serverId)?.kind === 'local') return;
+  if (isNativeLocalSourceKey(serverId) || findServerByIdOrIndexKey(serverId)?.kind === 'local') return;
   // The listener did play it, whatever the server makes of the scrobble, so the
   // timestamp goes up immediately. The count is the server's own tally and can
   // only follow once it has been asked what that tally now is.

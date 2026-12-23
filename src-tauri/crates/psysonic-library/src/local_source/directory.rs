@@ -36,11 +36,28 @@ pub struct LocalDirectoryTrack {
     album_id: String,
     cover_art: String,
     duration: u32,
+    duration_ms: Option<u64>,
+    disc_number: Option<u32>,
+    size: Option<u64>,
+    starred: Option<String>,
+    user_rating: Option<u8>,
+    play_count: Option<u32>,
     track: Option<u32>,
     year: Option<u32>,
     bit_rate: Option<u32>,
     suffix: String,
     genre: Option<String>,
+}
+
+pub(super) fn playback_track_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<LocalDirectoryTrack> {
+    let value: String = row.get(0)?;
+    let mut track: LocalDirectoryTrack = serde_json::from_str(&value).map_err(|err| {
+        rusqlite::Error::FromSqlConversionFailure(0, rusqlite::types::Type::Text, Box::new(err))
+    })?;
+    track.starred = row.get(1)?;
+    track.user_rating = row.get(2)?;
+    track.play_count = row.get(3)?;
+    Ok(track)
 }
 
 #[derive(Debug, Serialize, specta::Type)]
@@ -79,22 +96,17 @@ pub fn list_directory(
         };
         let tracks = {
             let mut query = tx.prepare_cached(
-                "SELECT t.raw_json FROM local_track_file f
+                "SELECT t.raw_json, strftime('%Y-%m-%dT%H:%M:%fZ',t.starred_at/1000.0,'unixepoch'),
+                        t.user_rating, t.play_count FROM local_track_file f
                    JOIN track t ON t.server_id=f.server_id AND t.id=f.track_id
                  WHERE f.server_id=?1 AND f.root_id=?2 AND f.directory=?3 AND t.deleted=0
                  ORDER BY t.server_path COLLATE NOCASE,t.id",
             )?;
             let rows = query
-                .query_map(params![server_key, root_id, relative_dir], |row| {
-                    let value: String = row.get(0)?;
-                    serde_json::from_str(&value).map_err(|err| {
-                        rusqlite::Error::FromSqlConversionFailure(
-                            0,
-                            rusqlite::types::Type::Text,
-                            Box::new(err),
-                        )
-                    })
-                })?
+                .query_map(
+                    params![server_key, root_id, relative_dir],
+                    playback_track_row,
+                )?
                 .collect::<rusqlite::Result<Vec<_>>>()?;
             rows
         };

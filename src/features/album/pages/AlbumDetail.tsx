@@ -103,7 +103,8 @@ export default function AlbumDetail() {
   const entitySourceScopes = deriveEntitySourceScopes(auth, albumOwnerServerId);
   const entityRatingSupportByServer = useAuthStore(s => s.entityRatingSupportByServer);
   const setEntityRatingSupport = useAuthStore(s => s.setEntityRatingSupport);
-  const albumEntityRatingSupport = entityRatingSupportByServer[albumOwnerServerId] ?? 'unknown';
+  const localRatingOwner = useAuthStore(s => s.servers?.some(server => server.id === albumOwnerServerId && server.kind === 'local') === true);
+  const albumEntityRatingSupport = localRatingOwner ? 'full' : entityRatingSupportByServer[albumOwnerServerId] ?? 'unknown';
   const offlineCtx = useOfflineBrowseContext();
   const albumActionPolicy = useOfflineActionPolicy('albumDetail', offlineCtx.active);
   const userMetadataMutationRef = useRef(false);
@@ -337,7 +338,7 @@ const handleShuffleAll = () => {
       );
     } catch (err) {
       setUserRatingOverride(ownedEntityKey(albumOwner), ratingAtStart);
-      setEntityRatingSupport(albumOwnerServerId, 'track_only');
+      if (!localRatingOwner) setEntityRatingSupport(albumOwnerServerId, 'track_only');
       showToast(
         typeof err === 'string' ? err : err instanceof Error ? err.message : t('entityRating.saveFailed'),
         4500,

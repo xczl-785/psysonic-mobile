@@ -130,7 +130,8 @@ export default function ArtistDetailHero({
     artistAlbumIds,
   );
   const entityRatingSupportByServer = useAuthStore(s => s.entityRatingSupportByServer);
-  const artistEntityRatingSupport = entityRatingSupportByServer[serverId] ?? 'unknown';
+  const localRatingOwner = useAuthStore(s => s.servers?.some(server => server.id === serverId && server.kind === 'local') === true);
+  const artistEntityRatingSupport = localRatingOwner ? 'full' : entityRatingSupportByServer[serverId] ?? 'unknown';
 
   const { open: openLightbox, lightbox } = useCoverLightboxSrc(coverRef, { alt: artist.name });
 

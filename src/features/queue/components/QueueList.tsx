@@ -1,4 +1,3 @@
-import { isLocalSourceKey } from '@/lib/server/serverBaseUrl';
 import React, { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useVirtualizer, type Range } from '@tanstack/react-virtual';
 import { GripVertical, Heart, Play } from 'lucide-react';
@@ -327,7 +326,7 @@ export function QueueList({
           {formatTrackTime(track.duration)}
         </div>
         {/* Touch: like lives in the ring menu; the setting is desktop-only (MOBILE.md). */}
-        {showFavoriteButton && !touch && !isLocalSourceKey(base?.serverId ?? track.serverId ?? '') && (() => {
+        {showFavoriteButton && !touch && (() => {
           const starred = ownedOverrideValue(starredOverrides, track) ?? !!track.starred;
           return (
             <button

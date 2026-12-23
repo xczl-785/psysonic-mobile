@@ -16,7 +16,11 @@ interface LocalRefreshResult {
   folders: LocalFolder[];
   trackCount: number;
   skippedCount: number;
+  changed?: boolean;
 }
+
+const generations = new Map<string, number>();
+const automaticScans = new Set<string>();
 
 type LocalScanState =
   | { phase: 'scanning' }
@@ -31,27 +35,39 @@ export async function chooseLocalMusicDirectories(): Promise<string[]> {
   return (Array.isArray(result) ? result : result ? [result] : []).filter(Boolean);
 }
 
-export async function refreshLocalSource(serverKey: string, roots?: readonly string[]): Promise<boolean> {
+export async function refreshLocalSource(serverKey: string, roots?: readonly string[], automatic = false): Promise<boolean> {
   const auth = useAuthStore.getState();
   const source = auth.servers.find(server => server.id === serverKey && server.kind === 'local');
-  if (!source || useLocalSourceScans.getState()[serverKey]?.phase === 'scanning') return false;
+  if (!source || (useLocalSourceScans.getState()[serverKey]?.phase === 'scanning' && (automatic || !automaticScans.has(serverKey)))) return false;
+  const generation = (generations.get(serverKey) ?? 0) + 1;
+  generations.set(serverKey,generation);
+  if(automatic) automaticScans.add(serverKey); else automaticScans.delete(serverKey);
   const requested = [...new Set(roots ?? source.localRoots ?? [])];
   useLocalSourceScans.setState({ [serverKey]: { phase: 'scanning' } });
   try {
-    const result = await invoke<LocalRefreshResult>('local_library_refresh', { serverKey, roots: requested });
+    const result = await invoke<LocalRefreshResult>('local_library_refresh', { serverKey, roots: requested, ...(automatic ? { automatic: true } : {}) });
     const current = useAuthStore.getState();
-    if (!current.servers.some(server => server.id === serverKey && server.kind === 'local')) return false;
-    current.updateServer(serverKey, { localRoots: result.folders.map(folder => folder.path), localRootNames: Object.fromEntries(result.folders.map(folder=>[folder.path,folder.name])) });
-    current.setMusicFoldersForServer(serverKey, result.folders.map(({ id, name }) => ({ id, name })));
-    bumpLibrarySyncRevision(serverKey);
+    if (generations.get(serverKey) !== generation || !current.servers.some(server => server.id === serverKey && server.kind === 'local')) return false;
+    if (automatic && JSON.stringify(current.servers.find(server=>server.id===serverKey)?.localRoots ?? []) !== JSON.stringify(requested)) {
+      useLocalSourceScans.setState({[serverKey]: undefined});
+      return false;
+    }
+    const rootNames=Object.fromEntries(result.folders.map(folder=>[folder.path,folder.name]));
+    if (!automatic) current.updateServer(serverKey, {localRoots:result.folders.map(folder=>folder.path),localRootNames:rootNames});
+    else if(JSON.stringify(current.servers.find(server=>server.id===serverKey)?.localRootNames ?? {})!==JSON.stringify(rootNames)) current.updateServer(serverKey,{localRootNames:rootNames});
+    if (!automatic || result.changed !== false) {
+      current.setMusicFoldersForServer(serverKey, result.folders.map(({ id, name }) => ({ id, name })));
+      bumpLibrarySyncRevision(serverKey);
+    }
     useLocalSourceScans.setState({
       [serverKey]: { phase: 'ready', trackCount: result.trackCount, skippedCount: result.skippedCount },
     });
     return true;
   } catch {
+    if (generations.get(serverKey) !== generation) return false;
     useLocalSourceScans.setState({ [serverKey]: { phase: 'failed' } });
     return false;
-  }
+  } finally { if (generations.get(serverKey) === generation) automaticScans.delete(serverKey); }
 }
 
 /** Enter the real shell immediately. Refresh is independent of login and keeps its status across routes. */
@@ -63,4 +79,32 @@ export function enterLocalMusicLibrary(name: string, roots: string[]): string {
   auth.setLoggedIn(true);
   void refreshLocalSource(serverKey);
   return serverKey;
+}
+
+
+/** Native roots are probed on startup and on foreground entry; no persistent OS watcher. */
+export function startLocalSourceForegroundRefresh(): () => void {
+  if (!IS_MOBILE_SHELL) return () => {};
+  const scan = () => {
+    if (document.visibilityState === 'hidden') return;
+    for (const server of useAuthStore.getState().servers) {
+      if (server.kind === 'local') void refreshLocalSource(server.id, undefined, true);
+    }
+  };
+  scan();
+  document.addEventListener('visibilitychange', scan);
+  const unsubscribe=useAuthStore.subscribe((state,previous)=>{
+    for (const server of previous.servers) {
+      const next=state.servers.find(current=>current.id===server.id && current.kind==='local');
+      const autoRootsChanged=automaticScans.has(server.id)
+        && JSON.stringify(server.localRoots ?? [])!==JSON.stringify(next?.localRoots ?? []);
+      if(server.kind==='local' && (!next || autoRootsChanged)) {
+        generations.set(server.id,(generations.get(server.id) ?? 0)+1);
+        automaticScans.delete(server.id);
+        useLocalSourceScans.setState({[server.id]:undefined});
+        void invoke('local_library_cancel_refresh',{serverKey:server.id}).catch(()=>{});
+      }
+    }
+  });
+  return () => {document.removeEventListener('visibilitychange',scan);unsubscribe();};
 }

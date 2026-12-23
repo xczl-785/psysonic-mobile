@@ -18,11 +18,15 @@ mod artwork;
 mod directory;
 pub use directory::{list_directory, track_directory, LocalDirectory, LocalTrackDirectory};
 mod ingest;
+pub mod playlists;
+mod preferences;
+pub use preferences::{set_entity_rating, set_entity_starred};
 mod provider;
 mod scan;
 pub use provider::{
     open_provider_track, provider_cover, provider_sidecar, provider_track_location,
-    provider_track_revisions, refresh_provider,
+    provider_track_revisions, refresh_provider, refresh_provider_cancelable,
+    refresh_provider_incremental,
 };
 #[cfg(test)]
 mod tests;
@@ -45,9 +49,10 @@ pub struct LocalScanResult {
     pub folders: Vec<LocalFolder>,
     pub track_count: u32,
     pub skipped_count: u32,
+    pub changed: bool,
 }
 
-fn require_local_key(key: &str) -> Result<(), String> {
+pub(crate) fn require_local_key(key: &str) -> Result<(), String> {
     let valid = key.strip_prefix("local-").is_some_and(|id| {
         id.len() == 36
             && id.bytes().enumerate().all(|(i, c)| {
@@ -118,11 +123,21 @@ pub fn refresh(
     }
 
     let (tracks, directories, skipped_count) = scan::collect(&folders, &known)?;
-    ingest::publish(store, server_id, &folders, &tracks, &directories, &[])?;
+    let present = tracks.iter().map(|track| track.id.clone()).collect();
+    ingest::publish(
+        store,
+        server_id,
+        &folders,
+        &tracks,
+        &present,
+        &directories,
+        &[],
+    )?;
     Ok(LocalScanResult {
         folders,
         track_count: u32::try_from(tracks.len()).unwrap_or(u32::MAX),
         skipped_count: u32::try_from(skipped_count).unwrap_or(u32::MAX),
+        changed: true,
     })
 }
 

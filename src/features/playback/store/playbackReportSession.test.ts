@@ -115,6 +115,21 @@ describe('playbackReportStart', () => {
     expect(reportPlaybackMock.mock.calls[2][1].state).toBe('playing');
   });
 
+  it('closes an outgoing remote presence and never opens a session for a native-source owner', async () => {
+    playbackReportStart('remote-track', SID);
+    await flush();
+    reportPlaybackMock.mockClear();
+    playbackReportStart('local-track-abc1', 'local-aaaaaaaa-bbbb-4444-8ccc-dddddddddddd');
+    playbackReportPlaying();
+    playbackReportPaused();
+    await flush();
+    expect(reportPlaybackMock).toHaveBeenCalledTimes(1);
+    expect(reportPlaybackMock).toHaveBeenCalledWith(SID, expect.objectContaining({
+      mediaId: 'remote-track', state: 'stopped',
+    }));
+    expect(reportNowPlayingMock).not.toHaveBeenCalled();
+  });
+
   it('does not open the next server after playback stops during handoff', async () => {
     playbackReportStart('t1', SID);
     await flush();

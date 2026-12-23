@@ -13,6 +13,7 @@ import {
   requestGaplessChainPreload,
 } from '@/features/playback/store/gaplessChainPreload';
 import { queueItemIdentityKey } from '@/features/playback/utils/playback/queueIdentity';
+import { maybeCrossfadeBytePreload } from '@/features/playback/store/crossfadePreload';
 import { bumpPlayGeneration } from '@/features/playback/store/engineState';
 
 const prepareMock = vi.hoisted(() =>
@@ -99,6 +100,53 @@ describe('requestGaplessChainPreload', () => {
       replayGainDb: -5.5,
       durationHint: 180,
     });
+  });
+
+  it('chains the native locator when a remote queue item hands off to a same-id local item', async () => {
+    const native = 'local-aaaaaaaa-bbbb-4444-8ccc-dddddddddddd';
+    const id = 'local-track-abc1';
+    const servers = useAuthStore.getState().servers;
+    useAuthStore.setState({ servers: [...servers, {
+      id: native, kind: 'local', name: 'Folder', url: '', username: '', password: '', localRoots: ['/music'],
+    }] });
+    const currentTrack = track(id, { serverId: 's1' });
+    const nextRef = { serverId: native, trackId: id, directStreamUrl: 'https://example.invalid/old' };
+    const queueItems = [ref(id), nextRef];
+    usePlayerStore.setState({ queueItems, currentTrack });
+    requestGaplessChainPreload({
+      currentTrack, nextTrack: track(id, { serverId: native, directStreamUrl: nextRef.directStreamUrl }),
+      nextRef, nextIdx: 1, queueItems, repeatMode: 'off', volume: 0.75,
+    });
+    await vi.waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith('audio_chain_preload', expect.objectContaining({
+        url: `psysonic-library-local://${native}/${id}`,
+        serverId: native,
+        analysisTrackId: id,
+      }));
+    });
+  });
+
+  it('preloads the native successor even when remote hot-cache fill is enabled', () => {
+    const native = 'local-aaaaaaaa-bbbb-4444-8ccc-dddddddddddd';
+    const id = 'local-track-abc1';
+    onInvoke('audio_preload', () => undefined);
+    useAuthStore.setState({
+      gaplessEnabled: false, crossfadeEnabled: true, crossfadeSecs: 4,
+      crossfadeTrimSilence: false, hotCacheEnabled: true,
+      servers: [...useAuthStore.getState().servers, {
+        id: native, kind: 'local', name: 'Folder', url: '', username: '', password: '', localRoots: ['/music'],
+      }],
+    });
+    usePlayerStore.setState({
+      currentTrack: track(id, { serverId: 's1' }),
+      queueItems: [ref(id), { serverId: native, trackId: id }],
+    });
+    maybeCrossfadeBytePreload(190, 200);
+    expect(invokeMock).toHaveBeenCalledWith('audio_preload', expect.objectContaining({
+      url: `psysonic-library-local://${native}/${id}`,
+      serverId: native,
+      analysisTrackId: id,
+    }));
   });
 
   it('chains the current queue slot in repeat-one mode', async () => {

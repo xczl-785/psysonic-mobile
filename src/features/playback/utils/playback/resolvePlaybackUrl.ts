@@ -1,4 +1,4 @@
-import { nativeLocalTrackUrl } from '@/lib/media/nativeLocalSource';
+import { isNativeLocalSourceKey, isNativeLocalTrackUrl, nativeLocalTrackUrl } from '@/lib/media/nativeLocalSource';
 import { buildStreamUrlForServer } from '@/lib/api/subsonicStreamUrl';
 import {
   findLocalPlaybackUrl,
@@ -42,6 +42,8 @@ export function streamUrlTrackId(url: string): string | null {
   return null;
 }
 
+const MISSING_NATIVE_LOCAL_URL = 'psysonic-library-local://';
+
 function resolvePlaybackProfileId(serverIdOrKey: string): string {
   return resolveServerIdForIndexKey(serverIdOrKey) || serverIdOrKey || getPlaybackServerId();
 }
@@ -56,7 +58,7 @@ export function getPlaybackSourceKind(
   enginePreloadedTrackId: string | null = null,
 ): PlaybackSourceKind {
   const profileId = resolvePlaybackProfileId(serverId);
-  if (findServerByIdOrIndexKey(profileId)?.kind === 'local') return 'local';
+  if (findServerByIdOrIndexKey(profileId)?.kind === 'local' || isNativeLocalSourceKey(profileId)) return 'local';
   if (findLocalPlaybackUrl(trackId, profileId, 'library')) return 'offline';
   if (findLocalPlaybackUrl(trackId, profileId, 'favorite-auto')) return 'offline';
   if (findLocalPlaybackUrl(trackId, profileId, 'ephemeral')) return 'hot';
@@ -77,9 +79,11 @@ export function resolvePlaybackUrl(trackId: string, serverId?: string): string {
   const profileId = resolvePlaybackProfileId(cacheKey);
   const profile = findServerByIdOrIndexKey(profileId);
   if (profile?.kind === 'local') {
-    // Never construct a remote stream URL for local catalog identity.
-    return nativeLocalTrackUrl(profile.id, trackId) ?? 'psysonic-library-local://';
+    return nativeLocalTrackUrl(profile.id, trackId) ?? MISSING_NATIVE_LOCAL_URL;
   }
+  // A restored local reference can outlive its profile. Do not feed it to a
+  // stream builder that falls back to the current remote browsing profile.
+  if (isNativeLocalSourceKey(profileId)) return MISSING_NATIVE_LOCAL_URL;
   const pinned = findLocalPlaybackUrl(trackId, profileId, 'library');
   if (pinned) return pinned;
   const favorites = findLocalPlaybackUrl(trackId, profileId, 'favorite-auto');
@@ -97,11 +101,18 @@ export function resolvePlaybackUrl(trackId: string, serverId?: string): string {
   return buildStreamUrlForServer(profileId, trackId, cap, fmt);
 }
 
-/** Like {@link resolvePlaybackUrl} but honours {@link Track.directStreamUrl}. */
+/** Resolve from the queue item's owner before accepting any stored direct URL. */
 export function resolvePlaybackUrlForTrack(
-  track: Pick<Track, 'id' | 'directStreamUrl'>,
+  track: Pick<Track, 'id' | 'directStreamUrl' | 'serverId'>,
   serverId?: string,
 ): string {
-  if (track.directStreamUrl) return track.directStreamUrl;
-  return resolvePlaybackUrl(track.id, serverId);
+  const owner = serverId || track.serverId || getPlaybackCacheServerKey();
+  const profileId = resolvePlaybackProfileId(owner);
+  if (findServerByIdOrIndexKey(profileId)?.kind === 'local' || isNativeLocalSourceKey(profileId)) {
+    return resolvePlaybackUrl(track.id, owner);
+  }
+  // Explicit direct URLs are used by remote public shares. Only the local
+  // owner path above can produce a native library locator.
+  if (track.directStreamUrl && !isNativeLocalTrackUrl(track.directStreamUrl)) return track.directStreamUrl;
+  return resolvePlaybackUrl(track.id, owner);
 }

@@ -5,6 +5,7 @@ import type { SubsonicAlbum, SubsonicArtist } from '@/lib/api/subsonicTypes';
 import type { Track } from '@/lib/media/trackTypes';
 import { multiTrackRatingId, unifiedTrackRating } from '@/lib/media/trackRating';
 import { useAuthStore } from '@/store/authStore';
+import { findServerByIdOrIndexKey } from '@/lib/server/serverLookup';
 import { showToast } from '@/lib/dom/toast';
 import { ownedEntityKey } from '@/lib/util/ownedEntityKey';
 
@@ -43,7 +44,9 @@ export function useContextMenuRating({
     setUserRatingOverride(ownedEntityKey(album), rating);
     if (entityRatingSupport !== 'full') return;
     setRating(album.id, rating, { serverId: ownerServerId, kind: 'album' }).catch(err => {
-      if (ownerServerId) setEntityRatingSupport(ownerServerId, 'track_only');
+      if (ownerServerId && findServerByIdOrIndexKey(ownerServerId)?.kind !== 'local') {
+        setEntityRatingSupport(ownerServerId, 'track_only');
+      }
       showToast(
         typeof err === 'string' ? err : err instanceof Error ? err.message : t('entityRating.saveFailed'),
         4500,
@@ -57,7 +60,9 @@ export function useContextMenuRating({
     setUserRatingOverride(ownedEntityKey(artist), rating);
     if (entityRatingSupport !== 'full') return;
     setRating(artist.id, rating, { serverId: ownerServerId, kind: 'artist' }).catch(err => {
-      if (ownerServerId) setEntityRatingSupport(ownerServerId, 'track_only');
+      if (ownerServerId && findServerByIdOrIndexKey(ownerServerId)?.kind !== 'local') {
+        setEntityRatingSupport(ownerServerId, 'track_only');
+      }
       showToast(
         typeof err === 'string' ? err : err instanceof Error ? err.message : t('entityRating.saveFailed'),
         4500,

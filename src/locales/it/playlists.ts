@@ -1,4 +1,11 @@
 export const playlists = {
+  importM3u: 'Importa M3U',
+  importM3uResult: '{{count}} brani importati; {{skipped}} senza corrispondenza saltati.',
+  importM3uError: 'Impossibile importare la playlist.',
+  exportM3u: 'Esporta M3U',
+  exportM3uSuccess: 'Playlist esportata.',
+  exportM3uError: 'Impossibile esportare. Scegli un nuovo nome file M3U.',
+
   sortTooltip: 'Ordina brani',
   sortDefaultServerOrder: 'ID',
   reorderHint: 'Il riordino per trascinamento funziona solo con l’ordinamento “{{order}}” e senza filtri.',

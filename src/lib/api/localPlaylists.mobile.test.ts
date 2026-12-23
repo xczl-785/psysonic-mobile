@@ -1,0 +1,25 @@
+import {expect,it,vi} from 'vitest';
+const f=vi.hoisted(()=>({invoke:vi.fn(),open:vi.fn(),stat:vi.fn(),readTextFile:vi.fn(),writeTextFile:vi.fn(),remove:vi.fn(),copy:vi.fn(),pick:vi.fn(),offer:vi.fn()}));
+vi.mock('@tauri-apps/api/core',async original=>({...await original<typeof import('@tauri-apps/api/core')>(),invoke:f.invoke}));
+vi.mock('@tauri-apps/plugin-dialog',()=>({open:f.open}));
+vi.mock('@tauri-apps/plugin-fs',()=>({stat:f.stat,readTextFile:f.readTextFile,writeTextFile:f.writeTextFile,remove:f.remove}));
+vi.mock('@/lib/util/exportFile',()=>({localCopyOfPicked:f.copy,pickExportPath:f.pick,offerExportFile:f.offer}));
+import {importLocalPlaylist,exportLocalPlaylist} from './localPlaylists';
+it('imports selected M3U bytes by own source and exports through mobile helper without audio paths', async()=>{
+  const serverKey='local-12345678-1234-1234-1234-123456789abc';
+  f.open.mockResolvedValue('content://provider/document/1');
+  f.remove.mockResolvedValue(undefined);
+  f.copy.mockResolvedValue('/cache/picked-123456-Mix.m3u');
+  f.stat.mockResolvedValue({size:24});
+  f.readTextFile.mockResolvedValue('#EXTM3U\nMusic/one.wav\n');
+  f.invoke.mockResolvedValueOnce({playlist:{id:'mix',songCount:1},skipped:1});
+  expect(await importLocalPlaylist(serverKey)).toMatchObject({playlist:{id:'mix',serverId:serverKey,songCount:1},skipped:1});
+  expect(f.invoke).toHaveBeenCalledWith('local_playlist_import',{serverKey,name:'Mix.m3u',contents:'#EXTM3U\nMusic/one.wav\n'});
+  expect(f.remove).toHaveBeenCalledWith('/cache/picked-123456-Mix.m3u');
+  f.invoke.mockResolvedValueOnce('#EXTM3U\nMusic/one.wav\n');
+  f.pick.mockResolvedValue('/documents/Mix.m3u8');
+  f.offer.mockResolvedValue(true);
+  expect(await exportLocalPlaylist(serverKey,'mix')).toBe(true);
+  expect(f.writeTextFile).toHaveBeenCalledWith('/documents/Mix.m3u8','#EXTM3U\nMusic/one.wav\n',{createNew:true});
+  expect(f.offer).toHaveBeenCalledWith('/documents/Mix.m3u8');
+});

@@ -1,4 +1,11 @@
 export const playlists = {
+  importM3u: 'Εισαγωγή M3U',
+  importM3uResult: 'Εισήχθησαν {{count}} κομμάτια· παραλείφθηκαν {{skipped}} χωρίς αντιστοίχιση.',
+  importM3uError: 'Αδύνατη η εισαγωγή λίστας.',
+  exportM3u: 'Εξαγωγή M3U',
+  exportM3uSuccess: 'Η λίστα εξήχθη.',
+  exportM3uError: 'Αδύνατη η εξαγωγή. Επιλέξτε νέο όνομα αρχείου M3U.',
+
   sortTooltip: 'Ταξινόμηση κομματιών',
   sortDefaultServerOrder: 'ID (διακομιστή)',
   reorderHint: 'Σύρετε για να αλλάξετε τη σειρά ταξινομώντας μόνο κατά “{{order}}” και χωρίς φίλτρα.',

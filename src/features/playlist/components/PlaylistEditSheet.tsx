@@ -11,7 +11,7 @@ import PlaylistEditCover from '@/features/playlist/components/PlaylistEditCover'
  * field is tapped.
  */
 export default function PlaylistEditSheet({
-  playlist, customCoverId, coverQuadIds, onClose, onSave,
+  playlist, localPlaylist, customCoverId, coverQuadIds, onClose, onSave,
 }: PlaylistEditProps) {
   const { t } = useTranslation();
   const {
@@ -22,7 +22,7 @@ export default function PlaylistEditSheet({
 
   return (
     <MobileSheet title={t('playlists.editMeta')} onClose={onClose} className="mobile-sheet--playlist-edit">
-      <div className="mobile-playlist-edit__cover-block">
+      {!localPlaylist && <div className="mobile-playlist-edit__cover-block">
         <button
           type="button"
           className="mobile-playlist-edit__cover"
@@ -54,7 +54,7 @@ export default function PlaylistEditSheet({
           )}
         </div>
         <input ref={coverInputRef} type="file" accept="image/*" hidden onChange={handleFileChange} />
-      </div>
+      </div>}
 
       <div className="mobile-form-group">
         <input
@@ -74,7 +74,7 @@ export default function PlaylistEditSheet({
         />
       </div>
 
-      <div className="mobile-form-group">
+      {!localPlaylist && <div className="mobile-form-group">
         <label className="mobile-form-group__row">
           <span>{t('playlists.editPublic')}</span>
           <span className="toggle-switch">
@@ -82,7 +82,7 @@ export default function PlaylistEditSheet({
             <span className="toggle-track" />
           </span>
         </label>
-      </div>
+      </div>}
 
       <button
         type="button"

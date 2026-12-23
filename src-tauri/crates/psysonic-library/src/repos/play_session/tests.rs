@@ -1,4 +1,5 @@
 mod insert_completion;
+mod local_counts;
 mod recent_plays;
 mod summaries;
 mod track_links;

@@ -5,7 +5,7 @@
 - **id**: `audio-processing`
 - **name**: 音频处理、分析与曲间过渡
 
-责任：解码、波形、响度和过渡。当前事实基线为 `99acd000`（见[索引](README.md)）。
+责任：解码、波形、响度和过渡。初始事实基线为 `99acd000`，现行规则已按本分支实现修订（见[索引](README.md)）。
 
 ## Current Rules
 
@@ -39,8 +39,13 @@
 - 实现或配置：`src/features/mobileShell/components/TransitionModeChips.tsx`
 - 测试入口（未执行）：`src/features/mobileShell/components/MobileAudioOptionsSheet.test.tsx`
 
-**Wave 1 Evidence**:
-- 实现：`src-tauri/crates/psysonic-audio/src/native_local_input.rs`、`src-tauri/src/local_library.rs`
+### AUD-04: 原件分析缓存
+
+本地原件刷新与分析缓存的所有权按 LIB-03：枚举/原件读取失败不清除已有分析；同一完整指纹的移动不因时间戳变化丢失分析缓存，内容变更或旧无指纹修订升级时重新确认。
+
+**Evidence**:
+- 实现：`src-tauri/src/local_library.rs`
+- 实现：`src-tauri/crates/psysonic-audio/src/native_local_input.rs`
 
 ## 核验边界
 

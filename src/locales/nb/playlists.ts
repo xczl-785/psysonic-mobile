@@ -1,4 +1,11 @@
 export const playlists = {
+  importM3u: 'Importer M3U',
+  importM3uResult: 'Importerte {{count}} spor; hoppet over {{skipped}} uten treff.',
+  importM3uError: 'Kunne ikke importere spillelisten.',
+  exportM3u: 'Eksporter M3U',
+  exportM3uSuccess: 'Spillelisten er eksportert.',
+  exportM3uError: 'Kunne ikke eksportere. Velg et nytt M3U-filnavn.',
+
   sortTooltip: 'Sorter spor',
   sortDefaultServerOrder: 'ID (serverrekkefølge)',
   reorderHint: 'Omorganisering ved å dra fungerer bare med sorteringen «{{order}}» og uten filter.',

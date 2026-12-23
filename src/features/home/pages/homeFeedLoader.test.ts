@@ -7,6 +7,7 @@ vi.mock('@/lib/library/libraryReady', () => ({
   readyLibraryServerKeys: vi.fn(async (serverIds: readonly string[]) => [...serverIds]),
 }));
 
+import { useAuthStore } from '@/store/authStore';
 import { resetLibraryLocalReadSingleFlightsForTests } from '@/lib/library/localReadSingleFlight';
 import {
   HOME_CHRONOLOGICAL_TIMEOUT_MS,
@@ -629,5 +630,36 @@ describe('homeFeedLoader failure isolation', () => {
     expect(result.recent.map(item => `${item.serverId}:${item.id}`))
       .toEqual(['b:next-2', 'a:next-1']);
     expect(result.offsets.recent).toEqual({ offset: 7, hasMore: false });
+  });
+});
+
+describe('local-source Most Played', () => {
+  it('reads the selected folder through SQLite without calling the Subsonic album list', async () => {
+    const previous = useAuthStore.getState().servers;
+    useAuthStore.setState({ servers: [{ id: 'local', name: 'Local', url: 'local://local', kind: 'local' }] as typeof previous });
+    try {
+      const getAlbumListForServer = vi.fn();
+      const libraryScopeMostPlayed = vi.fn().mockResolvedValue({ albums: [{
+        id: 'played', name: 'Played Album', artist: 'Artist', artistId: null,
+        coverArtId: null, year: null, playCount: 2,
+      }], artists: [], hasMore: false });
+      const current = snapshot();
+      const result = await loadMoreHomeAlbums({
+        snapshot: { ...current, offsets: { ...current.offsets, mostPlayed: { local: 0 } } },
+        anchorServerId: 'local',
+        serverIds: ['local'],
+        section: 'mostPlayed',
+        scopes: [{ serverId: 'local', libraryId: 'folder' }],
+        mixConfig,
+        deps: { getAlbumListForServer, libraryScopeMostPlayed, filterAlbumsByMixRatingsAcrossServers: async albums => albums },
+      });
+      expect(libraryScopeMostPlayed).toHaveBeenCalledWith({
+        scopes: [{ serverId: 'local', libraryIds: ['folder'] }], limit: 12, offset: 0,
+      });
+      expect(result.mostPlayed).toMatchObject([{ id: 'played', serverId: 'local', playCount: 2 }]);
+      expect(getAlbumListForServer).not.toHaveBeenCalled();
+    } finally {
+      useAuthStore.setState({ servers: previous });
+    }
   });
 });

@@ -1,4 +1,11 @@
 export const playlists = {
+  importM3u: 'Импорт M3U',
+  importM3uResult: 'Импортировано {{count}} треков; пропущено {{skipped}} без совпадений.',
+  importM3uError: 'Не удалось импортировать плейлист.',
+  exportM3u: 'Экспорт M3U',
+  exportM3uSuccess: 'Плейлист экспортирован.',
+  exportM3uError: 'Не удалось экспортировать. Выберите новое имя файла M3U.',
+
   sortTooltip: 'Сортировать треки',
   sortDefaultServerOrder: 'ID (порядок сервера)',
   reorderHint: 'Изменить порядок перетаскиванием можно только при сортировке «{{order}}» и без фильтра.',

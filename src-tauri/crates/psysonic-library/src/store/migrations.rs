@@ -10,7 +10,7 @@ use super::reconciles::{
 ///
 /// Migration checklist (wiring, data backfill, open/swap path):
 /// psysonic-workdocs `ai/agent-rules/08-library-db-migrations.md`.
-pub const LIBRARY_DB_SCHEMA_VERSION: i64 = 36;
+pub const LIBRARY_DB_SCHEMA_VERSION: i64 = 37;
 
 /// Lowest applied schema version the current code can advance from purely
 /// additively. If a DB carries a version below this, the breaking-bump hook
@@ -122,6 +122,7 @@ pub(super) const MIGRATIONS: &[(i64, &str)] = &[
     (34, MIGRATION_034_ALBUM_RELEASE_YEAR),
     (35, include_str!("../../migrations/035_local_library.sql")),
     (36, include_str!("../../migrations/036_local_directory.sql")),
+    (37, include_str!("../../migrations/037_local_playlists.sql")),
 ];
 
 /// Additive schema invariants that can be restored without rewriting user data.

@@ -18,6 +18,7 @@ mod library_identity_maintenance;
 mod linux_desktop_entry;
 mod local_cover;
 mod local_library;
+mod local_playlists;
 #[cfg(mobile)]
 mod mobile_local;
 mod navigation_guard;
@@ -120,10 +121,18 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         .dangerously_cast_bigints_to_number()
         .commands(tauri_specta::collect_commands![
             local_library::local_library_refresh,
+            local_library::local_library_cancel_refresh,
             local_library::local_library_choose_root,
             local_library::local_library_lyrics,
             local_library::local_library_directory,
             local_library::local_library_track_directory,
+            local_library::local_library_set_entity_starred,
+            local_library::local_library_set_entity_rating,
+            local_playlists::local_playlists_list,
+            local_playlists::local_playlist_get,
+            local_playlists::local_playlist_mutate,
+            local_playlists::local_playlist_import,
+            local_playlists::local_playlist_export,
             local_cover::local_library_cover,
             crate::lib_commands::app_api::core::greet,
             crate::gallery::save_image_to_photos,
@@ -661,10 +670,18 @@ pub fn run() {
         .on_window_event(startup::window_events::handle)
         .invoke_handler(tauri::generate_handler![
             local_library::local_library_refresh,
+            local_library::local_library_cancel_refresh,
             local_library::local_library_choose_root,
             local_library::local_library_lyrics,
             local_library::local_library_directory,
             local_library::local_library_track_directory,
+            local_library::local_library_set_entity_starred,
+            local_library::local_library_set_entity_rating,
+            local_playlists::local_playlists_list,
+            local_playlists::local_playlist_get,
+            local_playlists::local_playlist_mutate,
+            local_playlists::local_playlist_import,
+            local_playlists::local_playlist_export,
             local_cover::local_library_cover,
             greet,
             gallery::save_image_to_photos,

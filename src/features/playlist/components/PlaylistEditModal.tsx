@@ -11,7 +11,7 @@ export default function PlaylistEditModal(props: PlaylistEditProps) {
 }
 
 function PlaylistEditDialog({
-  playlist, customCoverId, coverQuadIds, onClose, onSave,
+  playlist, localPlaylist, customCoverId, coverQuadIds, onClose, onSave,
 }: PlaylistEditProps) {
   const { t } = useTranslation();
   const {
@@ -35,7 +35,7 @@ function PlaylistEditDialog({
 
         <div className="playlist-edit-body">
           {/* Left: cover */}
-          <div
+          {!localPlaylist && <div
             className="playlist-edit-cover-wrap"
             onClick={pickCover}
           >
@@ -65,7 +65,7 @@ function PlaylistEditDialog({
               </div>
             </div>
             <input ref={coverInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleFileChange} />
-          </div>
+          </div>}
 
           {/* Right: fields */}
           <div className="playlist-edit-fields">
@@ -86,13 +86,13 @@ function PlaylistEditDialog({
         </div>
 
         <div className="playlist-edit-footer">
-          <label className="toggle-label" style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', userSelect: 'none' }}>
+          {!localPlaylist && <label className="toggle-label" style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', userSelect: 'none' }}>
             <label className="toggle-switch" style={{ marginBottom: 0 }}>
               <input type="checkbox" checked={isPublic} onChange={e => setIsPublic(e.target.checked)} />
               <span className="toggle-track" />
             </label>
             <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{t('playlists.editPublic')}</span>
-          </label>
+          </label>}
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="btn btn-surface" onClick={onClose}>
               {t('playlists.editCancel')}

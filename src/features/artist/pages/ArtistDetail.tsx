@@ -130,7 +130,8 @@ export default function ArtistDetail() {
   // call order will mismatch between renders.
   const sectionConfig = useArtistLayoutStore(s => s.sections);
   const entityRatingSupportByServer = useAuthStore(s => s.entityRatingSupportByServer);
-  const artistEntityRatingSupport = entityRatingSupportByServer[artistOwnerServerId] ?? 'unknown';
+  const localRatingOwner = useAuthStore(s => s.servers?.some(server => server.id === artistOwnerServerId && server.kind === 'local') === true);
+  const artistEntityRatingSupport = localRatingOwner ? 'full' : entityRatingSupportByServer[artistOwnerServerId] ?? 'unknown';
   const offlineCtx = useOfflineBrowseContext();
   const artistActionPolicy = useOfflineActionPolicy('artistDetail', offlineCtx.active);
 

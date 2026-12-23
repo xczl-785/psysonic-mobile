@@ -1,4 +1,11 @@
 export const playlists = {
+  importM3u: 'M3U importálása',
+  importM3uResult: '{{count}} szám importálva; {{skipped}} nem egyező kihagyva.',
+  importM3uError: 'A lejátszási lista importálása sikertelen.',
+  exportM3u: 'M3U exportálása',
+  exportM3uSuccess: 'Lejátszási lista exportálva.',
+  exportM3uError: 'Az exportálás sikertelen. Válasszon új M3U-fájlnevet.',
+
   sortTooltip: 'Számok rendezése',
   sortDefaultServerOrder: 'ID',
   reorderHint: 'Húzással átrendezni csak „{{order}}” rendezéssel és szűrő nélkül lehet.',

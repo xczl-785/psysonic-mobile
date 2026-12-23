@@ -1,3 +1,4 @@
+import { startLocalSourceForegroundRefresh } from '@/store/localSourceSession';
 import { startCastHub } from '@/features/mobileShell/android/castHub';
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -121,6 +122,7 @@ import {
  */
 export function AppShell() {
   useEffect(startCastHub, []);
+  useEffect(startLocalSourceForegroundRefresh, []);
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const isWindowFullscreen = useWindowFullscreenState();

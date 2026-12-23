@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { localPlaylistServer } from '@/lib/api/localPlaylists';
 import { librarySelectionForServer } from '@/lib/api/subsonicClient';
 import { filterSongsToServerLibrary } from '@/lib/api/subsonicLibrary';
 import { getPlaylistForServer } from '@/lib/api/subsonicPlaylists';
@@ -78,7 +79,7 @@ export function usePlaylistsLibraryScopeCounts(
       const next: Record<string, number> = {};
       const nextDuration: Record<string, number> = {};
       const toFetch = playlists.filter((playlist) => {
-        if (!playlist.serverId || !libraryScopeActive(playlist.serverId)) return false;
+        if (!playlist.serverId || localPlaylistServer(playlist.serverId) || !libraryScopeActive(playlist.serverId)) return false;
         const hit = scopedCountCache.get(scopedCountKey(playlist, musicLibraryFilterVersion));
         if (!hit) return true;
         const key = ownedEntityKey(playlist);

@@ -7,7 +7,6 @@ import {
 } from '@/lib/api/library';
 import { libraryIsReady } from '@/lib/library/libraryReady';
 import { isPrivateModeActive } from '@/features/privateMode';
-import { getPlaybackServerId } from '@/features/playback/utils/playback/playbackServer';
 import { emitPlaySessionRecorded } from '@/features/playback/store/playSessionRecorded';
 import { useLibraryIndexStore } from '@/store/libraryIndexStore';
 
@@ -181,8 +180,7 @@ export async function playListenSessionFinalize(reason: PlaySessionEndReason): P
   await finalizeInFlight;
 }
 
-export async function playListenSessionOnTrackSwitched(nextTrack: Track): Promise<void> {
-  const serverId = getPlaybackServerId();
+export async function playListenSessionOnTrackSwitched(nextTrack: Track, serverId: string): Promise<void> {
   await playListenSessionFinalize('switch');
   await playListenSessionOpen(nextTrack, serverId, nextTrack.duration);
 }

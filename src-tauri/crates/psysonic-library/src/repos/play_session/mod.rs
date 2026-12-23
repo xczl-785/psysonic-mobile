@@ -90,13 +90,15 @@ impl<'a> PlaySessionRepository<'a> {
         }
 
         self.store
-            .with_conn("play_session.insert", |conn| {
-                let duration_sec: i64 = conn
+            .with_conn_mut("play_session.insert", |conn| {
+                let tx = conn.transaction()?;
+                let (duration_sec, local_original): (i64, bool) = tx
                     .query_row(
-                        "SELECT duration_sec FROM track \
-                         WHERE server_id = ?1 AND id = ?2 AND deleted = 0",
+                        "SELECT duration_sec, EXISTS (SELECT 1 FROM local_track_file f \
+                           WHERE f.server_id = track.server_id AND f.track_id = track.id) \
+                         FROM track WHERE server_id = ?1 AND id = ?2 AND deleted = 0",
                         params![input.server_id, input.track_id],
-                        |row| row.get(0),
+                        |row| Ok((row.get(0)?, row.get(1)?)),
                     )
                     .optional()?
                     .ok_or(rusqlite::Error::QueryReturnedNoRows)?;
@@ -105,7 +107,18 @@ impl<'a> PlaySessionRepository<'a> {
                     effective_duration_sec(duration_sec, input.duration_sec_hint);
                 let completion =
                     completion_from_position(input.position_max_sec, duration_for_completion);
-                conn.execute(
+                // The local play count is a projection of accepted listens. A replay of
+                // the same owner, track and start time must not insert or count twice.
+                // Remote counts remain owned by the media server.
+                if local_original && tx.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM play_session \
+                     WHERE server_id = ?1 AND track_id = ?2 AND started_at_ms = ?3)",
+                    params![input.server_id, input.track_id, input.started_at_ms],
+                    |row| row.get::<_, bool>(0),
+                )? {
+                    return Ok(());
+                }
+                tx.execute(
                     "INSERT INTO play_session \
                      (server_id, track_id, started_at_ms, listened_sec, position_max_sec, \
                       completion, end_reason) \
@@ -120,7 +133,14 @@ impl<'a> PlaySessionRepository<'a> {
                         input.end_reason,
                     ],
                 )?;
-                Ok(())
+                if local_original {
+                    tx.execute(
+                        "UPDATE track SET play_count = COALESCE(play_count, 0) + 1, \
+                         played_at = MAX(COALESCE(played_at, ?3), ?3) WHERE server_id = ?1 AND id = ?2",
+                        params![input.server_id, input.track_id, input.started_at_ms],
+                    )?;
+                }
+                tx.commit()
             })
             .map_err(|e| e.to_string())
     }

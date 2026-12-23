@@ -291,3 +291,131 @@ fn opaque_provider_catalog_preserves_previous_snapshot_on_permission_loss() {
     );
     assert_eq!(fs::read(&original).unwrap(), wav(1));
 }
+
+#[test]
+fn provider_delta_preserves_unique_move_assets_and_rejects_cancelled_or_failed_snapshot() {
+    use psysonic_core::local_media::{
+        AuthorizedReader, LocalProvider, ProviderEntry, ProviderSnapshot,
+    };
+    use std::sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    };
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().to_owned();
+    let root = path.clone();
+    let allow = Arc::new(AtomicBool::new(true));
+    let list_allow = allow.clone();
+    let original = wav(1);
+    fs::write(path.join("Alpha.wav"), &original).unwrap();
+    fs::write(path.join("Beta.wav"), wav(2)).unwrap();
+    let provider = LocalProvider::new(
+        move |_| {
+            if !list_allow.load(Ordering::Acquire) {
+                return Err("unavailable".into());
+            }
+            let entries = fs::read_dir(&root)
+                .unwrap()
+                .map(|entry| {
+                    let entry = entry.unwrap();
+                    let name = entry.file_name().to_string_lossy().into_owned();
+                    ProviderEntry {
+                        locator: name.clone(),
+                        relative_path: name,
+                        directory: false,
+                        size: entry.metadata().unwrap().len(),
+                        modified_ms: 0,
+                    }
+                })
+                .collect();
+            Ok(ProviderSnapshot {
+                name: "Music".into(),
+                entries,
+            })
+        },
+        move |_, locator| {
+            AuthorizedReader::new(
+                fs::File::open(tmp.path().join(locator)).map_err(|e| e.to_string())?,
+                None,
+            )
+        },
+    );
+    let store = LibraryStore::open_in_memory();
+    let roots = ["grant".to_owned()];
+    refresh_provider(&store, &provider, SOURCE, &roots).unwrap();
+    let a = search_tracks(&store, SOURCE, "Alpha", 10, &[])
+        .unwrap()
+        .remove(0);
+    let b = search_tracks(&store, SOURCE, "Beta", 10, &[])
+        .unwrap()
+        .remove(0);
+    set_entity_starred(&store, SOURCE, "track", &a.id, true).unwrap();
+    set_entity_rating(&store, SOURCE, "track", &a.id, 4).unwrap();
+    let playlist = playlists::mutate(
+        &store,
+        SOURCE,
+        playlists::LocalPlaylistMutation::Create {
+            name: "Songs".into(),
+            song_ids: vec![a.id.clone()],
+        },
+    )
+    .unwrap()
+    .unwrap();
+    let b_revision = provider_track_revisions(&store, SOURCE).unwrap()[&b.id].clone();
+    assert!(
+        !refresh_provider_incremental(&store, &provider, SOURCE, &roots, false, || false)
+            .unwrap()
+            .changed
+    );
+    fs::rename(path.join("Alpha.wav"), path.join("Moved.wav")).unwrap();
+    assert!(refresh_provider_cancelable(&store, &provider, SOURCE, &roots, || true).is_err());
+    assert_eq!(
+        search_tracks(&store, SOURCE, "Alpha", 10, &[]).unwrap()[0].id,
+        a.id
+    );
+    allow.store(false, Ordering::Release);
+    assert!(refresh_provider(&store, &provider, SOURCE, &roots).is_err());
+    assert_eq!(
+        provider_track_revisions(&store, SOURCE).unwrap()[&b.id],
+        b_revision
+    );
+    allow.store(true, Ordering::Release);
+    refresh_provider(&store, &provider, SOURCE, &roots).unwrap();
+    let moved = search_tracks(&store, SOURCE, "Moved", 10, &[])
+        .unwrap()
+        .remove(0);
+    assert_eq!(moved.id, a.id);
+    let detail =
+        serde_json::to_value(playlists::detail(&store, SOURCE, &playlist.id).unwrap()).unwrap();
+    assert_eq!(detail["songs"][0]["id"], a.id);
+    assert_eq!(detail["songs"][0]["userRating"], 4);
+    assert!(detail["songs"][0]["starred"].is_string());
+    assert_eq!(fs::read(path.join("Moved.wav")).unwrap(), original);
+    assert_eq!(
+        provider_track_revisions(&store, SOURCE).unwrap()[&b.id],
+        b_revision
+    );
+    // A provider that cannot report mtime must not miss a same-length edit.
+    let mut edited = original.clone();
+    edited[100] = 1;
+    fs::write(path.join("Moved.wav"), &edited).unwrap();
+    let previous = provider_track_revisions(&store, SOURCE).unwrap()[&a.id].clone();
+    refresh_provider(&store, &provider, SOURCE, &roots).unwrap();
+    assert_ne!(
+        provider_track_revisions(&store, SOURCE).unwrap()[&a.id],
+        previous
+    );
+    // Duplicate content must never inherit another file's identity.
+    fs::copy(path.join("Moved.wav"), path.join("Copy.wav")).unwrap();
+    refresh_provider(&store, &provider, SOURCE, &roots).unwrap();
+    assert_ne!(
+        search_tracks(&store, SOURCE, "Copy", 10, &[]).unwrap()[0].id,
+        a.id
+    );
+    fs::rename(path.join("Moved.wav"), path.join("Ambiguous.wav")).unwrap();
+    refresh_provider(&store, &provider, SOURCE, &roots).unwrap();
+    assert_ne!(
+        search_tracks(&store, SOURCE, "Ambiguous", 10, &[]).unwrap()[0].id,
+        a.id
+    );
+}

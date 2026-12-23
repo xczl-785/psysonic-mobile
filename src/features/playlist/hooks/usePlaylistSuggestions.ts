@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type React from 'react';
+import { localPlaylistServer } from '@/lib/api/localPlaylists';
 import { getRandomSongs, getRandomSongsForServer } from '@/lib/api/subsonicLibrary';
 import type { SubsonicSong } from '@/lib/api/subsonicTypes';
 
@@ -20,7 +21,7 @@ export function usePlaylistSuggestions(
   const requestGeneration = useRef(0);
 
   const loadSuggestions = useCallback(async (currentSongs: SubsonicSong[]) => {
-    if (!currentSongs.length) return;
+    if (!currentSongs.length || localPlaylistServer(serverId)) return;
     const generation = ++requestGeneration.current;
     // Count genres across playlist songs, pick the most common one
     const genreCounts: Record<string, number> = {};

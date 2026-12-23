@@ -1,3 +1,4 @@
+import { isNativeLocalSourceKey } from '@/lib/media/nativeLocalSource';
 import { buildCoverArtFetchUrl } from '@/cover/fetchUrl';
 import { resolvePlaybackCoverScope } from '@/cover/ref';
 import { coverEntryToRef, resolveAlbumCoverEntry } from '@/cover/resolveEntry';
@@ -38,6 +39,7 @@ export function getPlaybackServerId(): string {
   if (playingRef?.serverId) {
     const server = playbackServerFromRef(playingRef);
     if (server) return server.id;
+    if (isNativeLocalSourceKey(playingRef.serverId)) return playingRef.serverId;
   }
   const { queueServerId, queueItems } = usePlayerStore.getState();
   if ((queueItems?.length ?? 0) > 0 && queueServerId) {

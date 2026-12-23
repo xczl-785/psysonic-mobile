@@ -5,7 +5,7 @@
 - **id**: `server-connections`
 - **name**: 音乐服务器连接
 
-责任：配置、连接和来源身份。当前事实基线为 `99acd000`（见[索引](README.md)）。
+责任：配置、连接和来源身份。初始事实基线为 `99acd000`，现行规则已按本分支实现修订（见[索引](README.md)）。
 
 ## Current Rules
 
@@ -31,15 +31,13 @@ Login 通过服务器连接收集地址、账号与口令；RequireAuth 检查�
 
 ### SERVER-03: 端点与离线守卫
 
-网络可达性和 Subsonic 请求由网络守卫决定；本地来源不发 Subsonic 请求；远端专属入口按来源收口。触控端返回前台唤起欠交播放补送。
+网络可达性和 Subsonic 请求由网络守卫决定；本地来源不发 Subsonic 请求；远端专属入口按来源收口。触控端返回前台唤起已有远端欠交补送；原生本地曲目不入此队列。启动/回前台本地扫描见 LIB-03。
 
 **Evidence**:
 - 实现或配置：`src/lib/network/subsonicNetworkGuard.ts` — `shouldAttemptSubsonicForServer`
 - 实现或配置：`src/lib/server/serverEndpoint.ts` — `ensureConnectUrlResolved`
 - 实现或配置：`src/features/mobileShell/utils/owedPlaysOnReturn.ts`
-
-**Wave 1 Evidence**:
-- 实现：`src/store/localSourceSession.ts`、`src/lib/util/mobileLocalFolderPicker.ts`；测试：`src/store/localSourceSession.test.ts`
+- 实现：`src/store/localSourceSession.ts`
 
 ## 核验边界
 

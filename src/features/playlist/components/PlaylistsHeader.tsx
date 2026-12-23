@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckSquare2, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { CheckSquare2, FileUp, Plus, Sparkles, Trash2 } from 'lucide-react';
 import type { SubsonicPlaylist } from '@/lib/api/subsonicTypes';
 import {
   defaultSmartFilters, type SmartFilters,
@@ -39,6 +39,8 @@ interface Props {
   setSmartFilters: React.Dispatch<React.SetStateAction<SmartFilters>>;
   setGenreQuery: React.Dispatch<React.SetStateAction<string>>;
   onEditorIntent: () => void;
+  handleLocalImport?: () => Promise<void>;
+  importingLocal?: boolean;
   actionPolicy?: OfflineActionPolicy;
   foldersEnabled?: boolean;
   /** Bucket sizes across the whole list — the filter hides itself when nothing is shared. */
@@ -52,7 +54,7 @@ export default function PlaylistsHeader({
   newName, setNewName, nameInputRef, handleCreate,
   createServerId, setCreateServerId, createServerOptions,
   smartCreateServerOptions, setEditingSmartId, setSmartFilters, setGenreQuery, onEditorIntent,
-  actionPolicy,
+  handleLocalImport, importingLocal, actionPolicy,
   foldersEnabled = true,
   ownershipCounts,
 }: Props) {
@@ -149,6 +151,7 @@ export default function PlaylistsHeader({
                   )}
                   items={[
                     { id: 'playlist', label: t('playlists.newPlaylist'), icon: <Plus size={19} />, onSelect: startPlaylistCreate },
+                    ...(handleLocalImport && !importingLocal ? [{ id: 'import', label: t('playlists.importM3u'), icon: <FileUp size={19} />, onSelect: () => { void handleLocalImport(); } }] : []),
                     ...(smartCreateServerOptions.length > 0
                       ? [{ id: 'smart', label: t('smartPlaylists.create'), icon: <Sparkles size={19} />, onSelect: startSmartCreate }]
                       : []),
@@ -183,6 +186,7 @@ export default function PlaylistsHeader({
                 <Plus size={15} /> <span className="compact-btn-label">{t('playlists.newPlaylist')}</span>
               </button>
             )}
+            {!creating && handleLocalImport && <button className="btn btn-surface" onClick={handleLocalImport} disabled={importingLocal}><FileUp size={15} /> {t('playlists.importM3u')}</button>}
             {!creating && smartCreateServerOptions.length > 0 && (
               <button className="btn btn-surface" onClick={startSmartCreate} aria-label={t('smartPlaylists.create')} data-tooltip={t('smartPlaylists.create')}>
                 <Sparkles size={15} /> <span className="compact-btn-label">{t('smartPlaylists.create')}</span>

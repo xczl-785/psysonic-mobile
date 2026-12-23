@@ -1,4 +1,12 @@
 use std::sync::Arc;
+#[cfg(mobile)]
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    LazyLock, Mutex,
+};
+#[cfg(mobile)]
+static REFRESH_TOKENS: LazyLock<Mutex<std::collections::HashMap<String, Arc<AtomicBool>>>> =
+    LazyLock::new(Default::default);
 
 use psysonic_library::{local_source, LibraryRuntime};
 use tauri::State;
@@ -10,8 +18,20 @@ pub(crate) async fn local_library_refresh(
     runtime: State<'_, LibraryRuntime>,
     server_key: String,
     roots: Vec<String>,
+    automatic: Option<bool>,
 ) -> Result<local_source::LocalScanResult, String> {
     let store = Arc::clone(&runtime.store);
+    #[cfg(mobile)]
+    let token = {
+        let mut tokens = REFRESH_TOKENS
+            .lock()
+            .map_err(|_| "Local refresh interrupted")?;
+        let token = Arc::new(AtomicBool::new(false));
+        if let Some(previous) = tokens.insert(server_key.clone(), token.clone()) {
+            previous.store(true, Ordering::Release);
+        }
+        token
+    };
     #[cfg(mobile)]
     let cache_target = (app.clone(), server_key.clone());
     #[cfg(mobile)]
@@ -22,28 +42,34 @@ pub(crate) async fn local_library_refresh(
             .clone()
     };
     #[cfg(not(mobile))]
-    let _ = app;
+    let _ = (app, automatic);
     let scanned = tauri::async_runtime::spawn_blocking(move || {
         #[cfg(mobile)]
         {
             use tauri::Manager;
             let before = local_source::provider_track_revisions(&store, &server_key)?;
-            let result = local_source::refresh_provider(&store, &provider, &server_key, &roots);
-            let after = if result.is_ok() {
-                local_source::provider_track_revisions(&store, &server_key)?
-            } else {
-                Default::default()
-            };
+            let result = local_source::refresh_provider_incremental(
+                &store,
+                &provider,
+                &server_key,
+                &roots,
+                !automatic.unwrap_or(false),
+                || token.load(Ordering::Acquire),
+            )?;
+            let after = local_source::provider_track_revisions(&store, &server_key)?;
             if let Some(cache) = app.try_state::<psysonic_analysis::analysis_cache::AnalysisCache>()
             {
                 for (id, revision) in before {
-                    if after.get(&id) != Some(&revision) {
+                    if after
+                        .get(&id)
+                        .is_none_or(|next| !local_revision_same_content(&revision, next))
+                    {
                         cache.delete_waveform_for_track_id(&server_key, &id)?;
                         cache.delete_loudness_for_track_id(&server_key, &id)?;
                     }
                 }
             }
-            result
+            Ok(result)
         }
         #[cfg(not(mobile))]
         {
@@ -53,7 +79,7 @@ pub(crate) async fn local_library_refresh(
     .await
     .map_err(|err| err.to_string())?;
     #[cfg(mobile)]
-    if scanned.is_ok() {
+    if scanned.as_ref().is_ok_and(|result| result.changed) {
         // Clear only the source bucket of derived cover images; user originals have no path here.
         let _ = crate::cover_cache::cover_cache_clear_server(cache_target.0, cache_target.1).await;
     }
@@ -195,4 +221,65 @@ pub(crate) async fn local_library_choose_root(
         let _ = app;
         Err("Use the platform directory picker".into())
     }
+}
+
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn local_library_set_entity_starred(
+    runtime: State<'_, LibraryRuntime>,
+    server_id: String,
+    kind: String,
+    id: String,
+    starred: bool,
+) -> Result<(), String> {
+    let store = Arc::clone(&runtime.store);
+    tauri::async_runtime::spawn_blocking(move || {
+        local_source::set_entity_starred(&store, &server_id, &kind, &id, starred)
+    })
+    .await
+    .map_err(|err| err.to_string())?
+}
+
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn local_library_set_entity_rating(
+    runtime: State<'_, LibraryRuntime>,
+    server_id: String,
+    kind: String,
+    id: String,
+    rating: u8,
+) -> Result<(), String> {
+    let store = Arc::clone(&runtime.store);
+    tauri::async_runtime::spawn_blocking(move || {
+        local_source::set_entity_rating(&store, &server_id, &kind, &id, rating)
+    })
+    .await
+    .map_err(|err| err.to_string())?
+}
+
+#[cfg(mobile)]
+fn local_revision_same_content(old: &str, next: &str) -> bool {
+    if old == next {
+        return true;
+    }
+    old.split(':')
+        .nth(2)
+        .filter(|hash| hash.len() == 64)
+        .is_some_and(|hash| next.split(':').nth(2) == Some(hash))
+}
+
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn local_library_cancel_refresh(server_key: String) -> Result<(), String> {
+    #[cfg(mobile)]
+    if let Some(token) = REFRESH_TOKENS
+        .lock()
+        .map_err(|_| "Local refresh interrupted")?
+        .remove(&server_key)
+    {
+        token.store(true, Ordering::Release);
+    }
+    #[cfg(not(mobile))]
+    let _ = server_key;
+    Ok(())
 }

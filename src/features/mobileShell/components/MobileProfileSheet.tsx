@@ -72,7 +72,7 @@ export default function MobileProfileSheet({ serverName, connStatus, isLan, onCl
 
       <div className="mobile-list-group">
         <SheetRow icon={Settings} label={t('sidebar.settings')} onClick={() => go('/settings')} />
-        {!local && <SheetRow icon={BarChart3} label={t('sidebar.statistics')} onClick={() => go('/statistics')} />}
+        {<SheetRow icon={BarChart3} label={t('sidebar.statistics')} onClick={() => go('/statistics')} />}
         {!local && hasOfflineContent && (
           <SheetRow icon={HardDriveDownload} label={t('connection.downloaded')} onClick={() => go('/offline')} />
         )}

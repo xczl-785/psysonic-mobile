@@ -270,6 +270,29 @@ describe('resume — cold path', () => {
     expect(invokeMock).not.toHaveBeenCalledWith('audio_seek', expect.anything());
   });
 
+  it('cold-restores the actual owner from a mixed queue rather than the active source', async () => {
+    const native = 'local-aaaaaaaa-bbbb-4444-8ccc-dddddddddddd';
+    const remote = makeServer({ id: 'server-a', url: 'https://a.test' });
+    useAuthStore.setState({ activeServerId: remote.id, hotCacheEnabled: false, servers: [
+      remote, { id: native, name: 'Folder', kind: 'local', url: '', username: '', password: '', localRoots: ['/music'] },
+    ] });
+    const id = 'local-track-abc1';
+    const localTrack = makeTrack({ id, serverId: native, duration: 120, directStreamUrl: 'https://example.invalid/old' });
+    seedQueue([makeTrack({ id, serverId: remote.id }), localTrack], {
+      currentTrack: localTrack, index: 1, serverId: remote.id,
+    });
+    usePlayerStore.setState({ isPlaying: true, currentTime: 5.9, progress: 5.9 / 120 });
+    usePlayerStore.getState().pause();
+    usePlayerStore.getState().resetAudioPause();
+    invokeMock.mockClear();
+    usePlayerStore.getState().resume();
+    await vi.runAllTimersAsync();
+    expect(invokeMock).toHaveBeenCalledWith('audio_play', expect.objectContaining({
+      startPaused: true, startSecs: 5.9, serverId: native,
+      url: `psysonic-library-local://${native}/${id}`,
+    }));
+  });
+
   it('keeps the position and stops indicating playback when both loads fail', async () => {
     prepareIdleReleasedTrack();
     onInvoke('audio_play', () => { throw new Error('cold resume source seek timeout'); });

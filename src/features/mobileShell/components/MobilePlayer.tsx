@@ -501,7 +501,7 @@ export default function MobilePlayer() {
                 onClick={toggleStar}
                 aria-pressed={isStarred}
                 aria-label={isStarred ? t('contextMenu.unfavorite') : t('contextMenu.favorite')}
-                disabled={!currentTrack || !!currentRadio || isLocalSourceKey(currentTrack.serverId ?? "")}
+                disabled={!currentTrack || !!currentRadio}
               >
                 <Heart size={22} fill={isStarred ? 'currentColor' : 'none'} aria-hidden="true" />
               </button>

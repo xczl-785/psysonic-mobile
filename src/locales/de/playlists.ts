@@ -1,4 +1,11 @@
 export const playlists = {
+  importM3u: 'M3U importieren',
+  importM3uResult: '{{count}} Titel importiert, {{skipped}} ohne Treffer übersprungen.',
+  importM3uError: 'Wiedergabeliste konnte nicht importiert werden.',
+  exportM3u: 'M3U exportieren',
+  exportM3uSuccess: 'Wiedergabeliste exportiert.',
+  exportM3uError: 'Export fehlgeschlagen. Neuen M3U-Dateinamen wählen.',
+
   sortTooltip: 'Titel sortieren',
   sortDefaultServerOrder: 'ID',
   reorderHint: 'Umsortieren per Ziehen geht nur mit der Sortierung „{{order}}“ und ohne Filter.',

@@ -1,4 +1,11 @@
 export const playlists = {
+  importM3u: 'M3U importeren',
+  importM3uResult: '{{count}} nummers geïmporteerd; {{skipped}} zonder overeenkomst overgeslagen.',
+  importM3uError: 'Afspeellijst importeren mislukt.',
+  exportM3u: 'M3U exporteren',
+  exportM3uSuccess: 'Afspeellijst geëxporteerd.',
+  exportM3uError: 'Exporteren mislukt. Kies een nieuwe M3U-bestandsnaam.',
+
   sortTooltip: 'Nummers sorteren',
   sortDefaultServerOrder: 'ID (servervolgorde)',
   reorderHint: 'Herschikken door te slepen werkt alleen met de sortering ‘{{order}}’ en zonder filter.',

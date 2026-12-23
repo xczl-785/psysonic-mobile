@@ -1,4 +1,11 @@
 export const playlists = {
+  importM3u: 'Импортиране на M3U',
+  importM3uResult: 'Импортирани {{count}} песни; пропуснати {{skipped}} несъвпадащи.',
+  importM3uError: 'Плейлистът не може да бъде импортиран.',
+  exportM3u: 'Експортиране на M3U',
+  exportM3uSuccess: 'Плейлистът е експортиран.',
+  exportM3uError: 'Експортът е неуспешен. Изберете ново име на M3U файла.',
+
   sortTooltip: 'Сортиране на песни',
   sortDefaultServerOrder: 'ID',
   reorderHint: 'Пренареждането с плъзгане работи само при сортиране „{{order}}“ и без филтър.',

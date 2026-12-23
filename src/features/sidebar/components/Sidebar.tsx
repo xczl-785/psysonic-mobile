@@ -55,7 +55,7 @@ import { ALL_NAV_ITEMS } from '@/config/navItems';
 import { NOT_IN_TOUCH_SIDEBAR } from '@/config/navRoutes';
 import { IS_MOBILE_SHELL } from '@/lib/util/platform';
 
-const LOCAL_UNAVAILABLE_NAV_ITEMS = new Set(['favorites', 'playlists', 'shared', 'mostPlayed', 'radio', 'deviceSync', 'statistics']);
+const LOCAL_UNAVAILABLE_NAV_ITEMS = new Set(['shared', 'radio', 'deviceSync']);
 const EMPTY_LIBRARY_IDS: string[] = [];
 
 /** Touch shell: entries with no page there (desktop-only, or reached another way). */

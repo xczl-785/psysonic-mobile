@@ -29,8 +29,8 @@ vi.mock('@/features/playback', () => ({
       ...mocks.player,
     }),
   },
-  resolveQueueTrack: (ref: { trackId: string }) => ({
-    id: ref.trackId, title: `Song ${ref.trackId}`, artist: 'Band', albumId: `al-${ref.trackId}`, serverId: 'srv',
+  resolveQueueTrack: (ref: { trackId: string; serverId?:string }) => ({
+    id: ref.trackId, title: `Song ${ref.trackId}`, artist: 'Band', albumId: `al-${ref.trackId}`, serverId: ref.serverId ?? 'srv',
   }),
 }));
 vi.mock('@/features/mobileShell/car/carplayContent', () => ({
@@ -40,9 +40,9 @@ vi.mock('@/features/mobileShell/car/carplayContent', () => ({
   carPlayRecentlyPlayedRows: vi.fn(async () => mocks.recentRows),
 }));
 vi.mock('@/features/mobileShell/car/carplayCovers', () => ({
-  attachCarPlayCovers: vi.fn(async (sections: Array<{ items: Array<{ cover?: { id: string }; image?: string }> }>) => {
+  attachCarPlayCovers: vi.fn(async (sections: Array<{ items: Array<{ cover?: { id: string; serverId:string }; image?: string }> }>) => {
     for (const item of sections[0].items) {
-      if (item.cover && mocks.covers[item.cover.id]) item.image = mocks.covers[item.cover.id];
+      if (item.cover) item.image = mocks.covers[item.cover.serverId+':'+item.cover.id] ?? mocks.covers[item.cover.id];
     }
     return null;
   }),
@@ -177,4 +177,13 @@ describe('runWidgetCommand', () => {
     expect(mocks.carPlayPlay).not.toHaveBeenCalled();
     expect(mocks.carPlayPlayList).not.toHaveBeenCalled();
   });
+});
+
+it('keeps local and remote tracks with equal album IDs scoped in widget snapshots',async()=>{
+  const local='local-12345678-1234-1234-1234-123456789abc';
+  mocks.player={currentTrack:{id:'same',title:'Local',albumId:'al-same',serverId:local},queueItems:[{trackId:'same',serverId:local},{trackId:'same',serverId:'srv'}],queueIndex:0};
+  mocks.covers={[local+':al-same']:'/covers/local.webp','srv:al-same':'/covers/remote.webp'};
+  const snapshot=await buildWidgetSnapshot([]);
+  expect(snapshot.now?.image).toBe('/covers/local.webp');
+  expect(snapshot.next[0]?.image).toBe('/covers/remote.webp');
 });

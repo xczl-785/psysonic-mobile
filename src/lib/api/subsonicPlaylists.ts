@@ -1,3 +1,4 @@
+import { getLocalPlaylist, listLocalPlaylists, localPlaylistServer, mutateLocalPlaylist } from '@/lib/api/localPlaylists';
 import { commands } from '@/generated/bindings';
 import { useAuthStore } from '@/store/authStore';
 import { shouldAttemptSubsonicForServer } from '@/lib/network/subsonicNetworkGuard';
@@ -117,6 +118,8 @@ async function clearPlaylistSongs(id: string, prevCount: number, serverId?: stri
 }
 
 export async function getPlaylists(includeOrbit = false): Promise<SubsonicPlaylist[]> {
+  const local = localPlaylistServer();
+  if (local) return includeOrbit ? [] : listLocalPlaylists(local);
   const data = await api<{ playlists: { playlist: SubsonicPlaylist[] } }>('getPlaylists.view', { _t: Date.now() });
   const all = data.playlists?.playlist ?? [];
   // Orbit session + outbox playlists are technical internals. They're `public`
@@ -131,6 +134,8 @@ export async function getPlaylistsForServer(
   serverId: string,
   includeOrbit = false,
 ): Promise<SubsonicPlaylist[]> {
+  const local = localPlaylistServer(serverId);
+  if (local) return includeOrbit ? [] : listLocalPlaylists(local);
   if (!shouldAttemptSubsonicForServer(serverId)) throw new Error('Subsonic unavailable');
   const data = await apiForServer<{ playlists: { playlist: SubsonicPlaylist[] } }>(
     serverId,
@@ -166,6 +171,8 @@ export async function getPlaylistsForServers(serverIds: string[]): Promise<Subso
 }
 
 export async function getPlaylist(id: string): Promise<{ playlist: SubsonicPlaylist; songs: SubsonicSong[] }> {
+  const local = localPlaylistServer();
+  if (local) return getLocalPlaylist(local, id);
   const data = await api<{ playlist: SubsonicPlaylist & { entry: SubsonicSong[] } }>('getPlaylist.view', { id });
   const { entry, ...playlist } = data.playlist;
   return { playlist, songs: entry ?? [] };
@@ -175,6 +182,8 @@ export async function getPlaylistForServer(
   serverId: string,
   id: string,
 ): Promise<{ playlist: SubsonicPlaylist; songs: SubsonicSong[] }> {
+  const local = localPlaylistServer(serverId);
+  if (local) return getLocalPlaylist(local, id);
   if (!shouldAttemptSubsonicForServer(serverId)) {
     throw new Error('Subsonic unavailable');
   }
@@ -191,6 +200,12 @@ export async function getPlaylistForServer(
 }
 
 export async function createPlaylist(name: string, songIds?: string[], serverId?: string): Promise<SubsonicPlaylist> {
+  const local = localPlaylistServer(serverId);
+  if (local) {
+    const row = await mutateLocalPlaylist(local, { type: 'create', name, songIds: songIds ?? [] });
+    if (!row) throw new Error('Playlist unavailable');
+    return row;
+  }
   const params: Record<string, unknown> = { name };
   if (songIds && songIds.length > 0) {
     params.songId = songIds;
@@ -202,6 +217,11 @@ export async function createPlaylist(name: string, songIds?: string[], serverId?
 /** Append tracks without re-sending the full playlist (avoids GET URL length limits). */
 export async function addSongsToPlaylist(id: string, songIdsToAdd: string[], serverId?: string): Promise<void> {
   if (songIdsToAdd.length === 0) return;
+  const local = localPlaylistServer(serverId);
+  if (local) {
+    await mutateLocalPlaylist(local, { type: 'append', id, songIds: songIdsToAdd });
+    return;
+  }
   for (const batch of chunkSongIdsForSubsonicGet(songIdsToAdd)) {
     await callPlaylistApi(
       serverId, 'updatePlaylist.view', { playlistId: id, songIdToAdd: batch }, playlistAddTimeoutMs(batch.length),
@@ -213,6 +233,11 @@ export async function addSongsToPlaylist(id: string, songIdsToAdd: string[], ser
 /** Remove tracks by 0-based playlist indices (batched for large playlists). */
 export async function removePlaylistSongsAtIndices(id: string, indices: number[], serverId?: string): Promise<void> {
   if (indices.length === 0) return;
+  const local = localPlaylistServer(serverId);
+  if (local) {
+    await mutateLocalPlaylist(local, { type: 'remove', id, indices });
+    return;
+  }
   for (const batch of chunkRemovalIndicesForSubsonicGet(indices)) {
     await callPlaylistApi(serverId, 'updatePlaylist.view', { playlistId: id, songIndexToRemove: batch });
   }
@@ -220,6 +245,11 @@ export async function removePlaylistSongsAtIndices(id: string, indices: number[]
 }
 
 export async function updatePlaylist(id: string, songIds: string[], prevCount = 0, serverId?: string): Promise<void> {
+  const local = localPlaylistServer(serverId);
+  if (local) {
+    await mutateLocalPlaylist(local, { type: 'replace', id, songIds });
+    return;
+  }
   if (songIds.length > 0) {
     if (songIds.length <= PLAYLIST_SONG_ID_GET_BATCH) {
       // createPlaylist with playlistId replaces the existing playlist's songs (Subsonic API 1.14+)
@@ -253,10 +283,16 @@ export async function updatePlaylistMeta(
   isPublic: boolean,
   serverId?: string,
 ): Promise<void> {
+  const local = localPlaylistServer(serverId);
+  if (local) {
+    await mutateLocalPlaylist(local, { type: 'rename', id, name, comment });
+    return;
+  }
   await callPlaylistApi(serverId, 'updatePlaylist.view', { playlistId: id, name, comment, public: isPublic });
 }
 
 export async function uploadPlaylistCoverArt(id: string, file: File, serverId?: string): Promise<void> {
+  if (localPlaylistServer(serverId)) throw new Error('Local playlists do not upload cover art');
   // Navidrome-specific endpoint — handled in Rust to bypass browser CORS restrictions.
   const { getBaseUrl, getActiveServer } = useAuthStore.getState();
   const server = serverId ? findServerByIdOrIndexKey(serverId) : getActiveServer();
@@ -269,5 +305,10 @@ export async function uploadPlaylistCoverArt(id: string, file: File, serverId?: 
 }
 
 export async function deletePlaylist(id: string, serverId?: string): Promise<void> {
+  const local = localPlaylistServer(serverId);
+  if (local) {
+    await mutateLocalPlaylist(local, { type: 'delete', id });
+    return;
+  }
   await callPlaylistApi(serverId, 'deletePlaylist.view', { id });
 }

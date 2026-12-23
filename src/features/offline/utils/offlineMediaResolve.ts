@@ -1,5 +1,6 @@
 import { getAlbumForServer } from '@/lib/api/subsonicLibrary';
 import { getArtistForServer } from '@/lib/api/subsonicArtists';
+import { localPlaylistServer } from '@/lib/api/localPlaylists';
 import { getPlaylistForServer } from '@/lib/api/subsonicPlaylists';
 import type {
   SubsonicAlbum,
@@ -121,7 +122,7 @@ export async function resolvePlaylist(
     if (offline) return offline;
   }
 
-  if (!shouldAttemptSubsonicForServer(serverId)) return null;
+  if (!localPlaylistServer(serverId) && !shouldAttemptSubsonicForServer(serverId)) return null;
 
   try {
     return await getPlaylistForServer(serverId, playlistId);

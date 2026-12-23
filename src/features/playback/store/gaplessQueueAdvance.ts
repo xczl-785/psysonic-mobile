@@ -8,6 +8,7 @@ import { structuredArtistNames } from '@/lib/api/openArtistRefs';
 import { isPrivateModeActive } from '@/features/privateMode';
 import {
   playbackReportStart,
+  playbackReportStopped,
 } from '@/features/playback/store/playbackReportSession';
 import { resolveQueueTrack } from '@/features/playback/store/queueTrackView';
 import {
@@ -204,7 +205,12 @@ export function applyGaplessQueueAdvance(opts?: {
   if (currentTrack && !currentRadio) {
     appendTimelineLeaveTrack(currentTrack, queueItems, queueIndex);
   }
-  void playListenSessionOnTrackSwitched(nextTrack);
+  // Start bookkeeping under the incoming queue item, not the outgoing
+  // current owner (UI/queue index still identifies the previous track here).
+  const nextRef = queueItems[newIndex];
+  const nextOwner = playbackProfileIdForTrack(nextTrack, nextRef);
+  if (isNativeLocalSourceKey(nextOwner)) void playbackReportStopped();
+  void playListenSessionOnTrackSwitched(nextTrack, nextOwner);
   applyGaplessSuccessorUi(store, nextTrack, newIndex, source);
   return { advanced: true, nextTrack, newIndex };
 }

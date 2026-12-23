@@ -14,6 +14,7 @@ export interface PlaylistEditSave {
 /** Props of the edit dialog in both layouts (desktop modal, touch sheet). */
 export interface PlaylistEditProps {
   playlist: SubsonicPlaylist;
+  localPlaylist?: boolean;
   customCoverId: string | null;
   coverQuadIds: (CoverArtId | null)[];
   onClose: () => void;

@@ -1,4 +1,11 @@
 export const playlists = {
+  importM3u: 'M3U を読み込む',
+  importM3uResult: '{{count}} 曲を読み込み、未一致の {{skipped}} 曲をスキップしました。',
+  importM3uError: 'プレイリストを読み込めませんでした。',
+  exportM3u: 'M3U を書き出す',
+  exportM3uSuccess: 'プレイリストを書き出しました。',
+  exportM3uError: '書き出せませんでした。新しい M3U ファイル名を選んでください。',
+
   sortTooltip: '曲を並べ替え',
   sortDefaultServerOrder: 'ID（サーバー順）',
   reorderHint: 'ドラッグでの並べ替えは、並び順「{{order}}」でフィルターなしの場合のみ使えます。',

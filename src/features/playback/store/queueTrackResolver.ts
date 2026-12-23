@@ -1,3 +1,4 @@
+import { isNativeLocalSourceKey } from '@/lib/media/nativeLocalSource';
 import { libraryGetTracksBatch, type TrackRefDto } from '@/lib/api/library';
 import { getSongForServer } from '@/lib/api/subsonicLibrary';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
@@ -245,6 +246,10 @@ export async function resolveBatch(refs: QueueItemRef[]): Promise<void> {
           } catch { /* fall through to network */ }
         }
       }
+
+      // Native folders never have a network fallback, even after a stored
+      // source has been removed. Keep unresolved local entries as placeholders.
+      if (isNativeLocalSourceKey(serverId)) continue;
 
       // Network fallback (P8) for refs the index couldn't serve.
       const profileId = resolveServerIdForIndexKey(serverId) || serverId;

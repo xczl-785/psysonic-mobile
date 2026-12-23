@@ -1,3 +1,4 @@
+import { isNativeLocalSourceKey } from '@/lib/media/nativeLocalSource';
 import { audioPreload } from '@/lib/api/audio';
 import { useAuthStore } from '@/store/authStore';
 import { autodjMaxOverlapCapSec } from '@/lib/audio/autodjOverlapCap';
@@ -175,10 +176,9 @@ export function maybeCrossfadeBytePreload(currentTime: number, dur: number): voi
   const nextIdentity = queueItemIdentityKey(nextRef);
   const nextUrl = resolvePlaybackUrlForTrack(nextTrack, serverId);
 
-  // Byte pre-download — skipped when the hot cache is on (it already keeps the
-  // upcoming queue on disk, which is also why hot cache makes the trim reliable:
-  // the next track is local → seekable → starts instantly past its lead silence).
-  if (!hotCacheEnabled && nextIdentity !== getBytePreloadingId()) {
+  // Hot-cache fill covers remote streams only. Native originals still use
+  // the RAM preload to establish readiness (an indexed file can be missing).
+  if ((!hotCacheEnabled || isNativeLocalSourceKey(serverId)) && nextIdentity !== getBytePreloadingId()) {
     setBytePreloadingRequest(nextIdentity, nextUrl);
     // Loudness cache only — never refreshWaveformForTrack(next): it writes the
     // global waveformBins and would replace the current track's seekbar.

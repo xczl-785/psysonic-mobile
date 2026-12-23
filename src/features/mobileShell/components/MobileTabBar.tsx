@@ -52,7 +52,7 @@ export default function MobileTabBar() {
   return (
     <div className="mobile-tabbar" data-visualizer-overlay-exempt="shell">
       <nav className="mobile-tabbar__tabs mobile-glass">
-        {TABS.filter(tab=>!local || (tab.id!=='orbit' && tab.id!=='playlists')).map(({ id, icon: Icon, labelKey }) => (
+        {TABS.filter(tab=>!local || tab.id!=='orbit').map(({ id, icon: Icon, labelKey }) => (
           <button
             key={id}
             type="button"

@@ -56,7 +56,9 @@ import { VirtualCardGrid } from '@/ui/VirtualCardGrid';
 import { useMobileGridLayout } from '@/features/mobileShell';
 import { IS_MOBILE_SHELL } from '@/lib/util/platform';
 import { useOfflineBrowseContext } from '@/features/offline';
-import { offlineActionPolicy } from '@/features/offline';
+import { useOfflineActionPolicy } from '@/features/offline';
+import { importLocalPlaylist } from '@/lib/api/localPlaylists';
+import { showToast } from '@/lib/dom/toast';
 import { Info } from 'lucide-react';
 import PlaylistsFolderView from '@/features/playlist/components/PlaylistsFolderView';
 import { usePlaylistFolderStore } from '@/features/playlist/store/playlistFolderStore';
@@ -138,7 +140,7 @@ export default function Playlists() {
   const playlistScopeVersion = musicLibraryFilterVersion + libraryBrowseScopeVersion;
   const offlineCtx = useOfflineBrowseContext();
   const offlineBrowseActive = offlineCtx.active;
-  const playlistsActionPolicy = offlineActionPolicy('playlistsHeader', offlineCtx.active);
+
 
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -180,6 +182,24 @@ export default function Playlists() {
     createServerId &&
     (subsonicIdentityByServer[createServerId]?.type ?? '').toLowerCase() === 'navidrome',
   );
+
+  const playlistsActionPolicy = useOfflineActionPolicy('playlistsHeader', offlineBrowseActive, createServerId);
+  const creatingLocal = servers.some(server => server.id === createServerId && server.kind === 'local');
+  const [importingLocal, setImportingLocal] = useState(false);
+  const handleLocalImport = async () => {
+    if (importingLocal || !creatingLocal) return;
+    setImportingLocal(true);
+    try {
+      const imported = await importLocalPlaylist(createServerId);
+      if (!imported) return;
+      await fetchPlaylists();
+      showToast(t('playlists.importM3uResult', { count: imported.playlist.songCount, skipped: imported.skipped }));
+    } catch {
+      showToast(t('playlists.importM3uError'), 3000, 'error');
+    } finally {
+      setImportingLocal(false);
+    }
+  };
 
   // Intersect with the visible list so header/bulk actions never count hidden ids
   // (even for the render before the prune effect below runs).
@@ -224,7 +244,7 @@ export default function Playlists() {
   }, [fetchPlaylists, libraryBrowseScopeVersion, offlineBrowseActive]);
 
   useEffect(() => {
-    if (offlineBrowseActive || !createServerId || editingSmartId) return;
+    if (offlineBrowseActive || creatingLocal || !createServerId || editingSmartId) return;
     let current = true;
     void getGenresForServer(createServerId)
       .then(nextGenres => {
@@ -238,7 +258,7 @@ export default function Playlists() {
         setGenresServerId(createServerId);
       });
     return () => { current = false; };
-  }, [createServerId, editingSmartId, offlineBrowseActive]);
+  }, [createServerId, creatingLocal, editingSmartId, offlineBrowseActive]);
 
   useEffect(() => {
     if (creating) nameInputRef.current?.focus();
@@ -494,6 +514,8 @@ export default function Playlists() {
           setCreatingSmartBusy(false);
           setSmartSession(createSmartEditorSession());
         }}
+        handleLocalImport={creatingLocal ? handleLocalImport : undefined}
+        importingLocal={importingLocal}
         actionPolicy={playlistsActionPolicy}
         foldersEnabled={effectiveServerIds.length === 1 && effectiveServerIds[0] === activeServerId}
         ownershipCounts={ownershipCounts}

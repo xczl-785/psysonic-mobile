@@ -143,7 +143,7 @@ async function upNext(): Promise<WidgetSong[]> {
   const { queueItems, queueIndex } = usePlayerStore.getState();
   const songs: Array<WidgetSong & WithCover> = queueItems
     .slice(queueIndex + 1, queueIndex + 1 + NEXT_SIZE)
-    .map(ref => resolveQueueTrack(ref))
+    .map(ref => { const track=resolveQueueTrack(ref); return {...track,serverId:ref.serverId || track.serverId}; })
     .map(track => ({
       title: track.title,
       artist: track.artist || undefined,

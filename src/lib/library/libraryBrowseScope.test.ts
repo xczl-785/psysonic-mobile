@@ -53,6 +53,34 @@ describe('getLibraryBrowseScope', () => {
     });
   });
 
+  it('preserves both native and Subsonic folder owners across focus switches', () => {
+    const local = 'local-98bf4f34-568f-4fc6-a4d1-2d574847b9e2';
+    const remote = 'fixture-subsonic';
+    const sharedFolder = 'same-folder-id';
+    const state = {
+      servers: [{ id: local }, { id: remote }],
+      activeServerId: local,
+      libraryBrowseServerIds: [local, remote],
+      musicFoldersByServer: {
+        [local]: [{ id: sharedFolder }],
+        [remote]: [{ id: sharedFolder }],
+      },
+      libraryBrowseSelectionByServer: {
+        [local]: [sharedFolder],
+        [remote]: [sharedFolder],
+      },
+    };
+    const mixed = deriveLibraryBrowseScope(state);
+    expect(mixed.pairs).toEqual([
+      { serverId: local, libraryId: sharedFolder },
+      { serverId: remote, libraryId: sharedFolder },
+    ]);
+    expect(deriveLibraryBrowseScope({ ...state, activeServerId: remote })).toEqual(mixed);
+    expect(deriveLibraryBrowseScope(state, new Set([remote])).pairs).toEqual([
+      { serverId: local, libraryId: sharedFolder },
+    ]);
+  });
+
   it('keeps the persisted server priority independent of the active connection', () => {
     const scope = deriveLibraryBrowseScope({
       servers: [{ id: 'primary' }, { id: 'active' }],

@@ -1,3 +1,6 @@
+import { isLocalSourceKey } from '@/lib/server/serverBaseUrl';
+import { invoke } from '@tauri-apps/api/core';
+import { findServerByIdOrIndexKey } from '@/lib/server/serverLookup';
 import { api, apiForServer, libraryFilterParams, libraryFilterParamsForServer } from '@/lib/api/subsonicClient';
 import { putLocalEntityUserRatings, type EntityRatingKind } from '@/lib/api/subsonicRatings';
 import { useAuthStore } from '@/store/authStore';
@@ -78,6 +81,14 @@ export async function star(
   if (type === 'album') params.albumId = id;
   if (type === 'artist') params.artistId = id;
   const serverId = resolveStarServerId(meta);
+  if (serverId && (isLocalSourceKey(serverId) || findServerByIdOrIndexKey(serverId)?.kind === 'local')) {
+    await invoke<void>('local_library_set_entity_starred', {
+      serverId: serverId, kind: type === 'song' ? 'track' : type,
+      id, starred: true,
+    });
+    notifyFavoritesChanged();
+    return;
+  }
   await starApi(serverId, 'star.view', params);
   let localWrite: Promise<void> = Promise.resolve();
   if (type === 'song') {
@@ -105,6 +116,14 @@ export async function unstar(
   if (type === 'album') params.albumId = id;
   if (type === 'artist') params.artistId = id;
   const serverId = resolveStarServerId(meta);
+  if (serverId && (isLocalSourceKey(serverId) || findServerByIdOrIndexKey(serverId)?.kind === 'local')) {
+    await invoke<void>('local_library_set_entity_starred', {
+      serverId: serverId, kind: type === 'song' ? 'track' : type,
+      id, starred: false,
+    });
+    notifyFavoritesChanged();
+    return;
+  }
   await starApi(serverId, 'unstar.view', params);
   let localWrite: Promise<void> = Promise.resolve();
   if (type === 'song') {
@@ -128,6 +147,13 @@ export async function setRating(
   options?: { serverId?: string; kind?: EntityRatingKind },
 ): Promise<void> {
   const serverId = options?.serverId ?? useAuthStore.getState().activeServerId;
+  if (serverId && (isLocalSourceKey(serverId) || findServerByIdOrIndexKey(serverId)?.kind === 'local')) {
+    await invoke<void>('local_library_set_entity_rating', {
+      serverId: serverId, kind: options?.kind ?? 'track', id, rating,
+    });
+    notifyFavoritesChanged();
+    return;
+  }
   if (serverId && serverId !== useAuthStore.getState().activeServerId) {
     await apiForServer(serverId, 'setRating.view', { id, rating });
   } else {

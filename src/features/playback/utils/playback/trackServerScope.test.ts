@@ -10,6 +10,7 @@ import {
   activeServerQueueTrackIds,
   filterQueueRefsForActiveServer,
   queueItemRefAt,
+  queueTrackIdsForServerProfile,
 } from '@/features/playback/utils/playback/trackServerScope';
 
 const baseTrack = (): Track => ({
@@ -66,6 +67,22 @@ describe('trackServerScope', () => {
     ];
     expect(filterQueueRefsForActiveServer(mixed).map(r => r.trackId)).toEqual(['t1', 't3']);
     expect(activeServerQueueTrackIds(mixed)).toEqual(['t1', 't3']);
+  });
+
+  it('projects a mixed save/export to its chosen owner even when raw ids are equal', () => {
+    const native = 'local-aaaaaaaa-bbbb-4444-8ccc-dddddddddddd';
+    const remote = useAuthStore.getState().getActiveServer()!;
+    useAuthStore.setState({ servers: [remote, {
+      id: native, kind: 'local', name: 'Folder', url: '', username: '', password: '', localRoots: ['/music'],
+    }] });
+    const mixed = [
+      { serverId: native, trackId: 'shared' },
+      { serverId: remote.id, trackId: 'shared' },
+      { serverId: 'a.test', trackId: 'remote-only' },
+      { serverId: native, trackId: 'native-only' },
+    ];
+    expect(queueTrackIdsForServerProfile(mixed, native)).toEqual(['shared', 'native-only']);
+    expect(queueTrackIdsForServerProfile(mixed, remote.id)).toEqual(['shared', 'remote-only']);
   });
 
   it('isMultiServerQueue detects mixed refs', () => {

@@ -1,35 +1,45 @@
 use super::{scan::LocalTrack, unix_ms, LibraryStore, LocalFolder};
+use crate::browse_projection::collect_album_scopes_for_track_ids;
 use rusqlite::params;
 use serde_json::json;
+use std::collections::HashSet;
 
 pub(super) fn publish(
     store: &LibraryStore,
     server_id: &str,
     folders: &[LocalFolder],
     tracks: &[LocalTrack],
+    present: &HashSet<String>,
     directories: &[(String, String)],
     resources: &[(String, String, String)],
 ) -> Result<(), String> {
     let now = unix_ms();
     store.with_conn_mut("local_source.publish", |conn| {
         let tx = conn.transaction()?;
-        tx.execute("DELETE FROM local_cover_cache WHERE server_id=?1", [server_id])?;
-        // Retire the old source-owned state, not any other server's rows. The
-        // LIVE rows and their projections become visible at the same commit.
-        // Retain previous revision for trusted analysis provenance before rebuilding.
         let previous_revisions: std::collections::HashMap<String,String> = {
             let mut stmt = tx.prepare("SELECT track_id,file_revision FROM local_track_file WHERE server_id=?1")?;
             let revisions = stmt.query_map([server_id],|r|Ok((r.get(0)?,r.get(1)?)))?.collect::<rusqlite::Result<_>>()?; revisions
         };
-        tx.execute("DELETE FROM local_track_file WHERE server_id=?1", [server_id])?;
-        tx.execute("DELETE FROM local_library_root WHERE server_id=?1", [server_id])?;
-        tx.execute("DELETE FROM track_genre WHERE server_id=?1", [server_id])?;
-        tx.execute("DELETE FROM track_mood WHERE server_id=?1", [server_id])?;
-        tx.execute("DELETE FROM track_label WHERE server_id=?1", [server_id])?;
-        tx.execute("UPDATE track SET deleted=1 WHERE server_id=?1 AND deleted=0", [server_id])?;
+        let removed: Vec<String> = previous_revisions.keys().filter(|id| !present.contains(*id)).cloned().collect();
+        let mut affected_ids = removed.clone();
+        affected_ids.extend(tracks.iter().map(|track| track.id.clone()));
+        let mut scopes = collect_album_scopes_for_track_ids(&tx,server_id,&affected_ids)?;
+        scopes.extend(tracks.iter().map(|track|(server_id.to_owned(),track.root_id.clone(),track.album_id.clone())));
+        let albums: HashSet<String> = scopes.iter().map(|(_,_,album)|album.clone()).collect();
+        // Only retire changed/deleted source-owned rows; preserve other album projections.
+        for id in &affected_ids {
+            tx.execute("DELETE FROM local_track_file WHERE server_id=?1 AND track_id=?2",params![server_id,id])?;
+            tx.execute("DELETE FROM track_genre WHERE server_id=?1 AND track_id=?2",params![server_id,id])?;
+            tx.execute("DELETE FROM track_mood WHERE server_id=?1 AND track_id=?2",params![server_id,id])?;
+            tx.execute("DELETE FROM track_label WHERE server_id=?1 AND track_id=?2",params![server_id,id])?;
+        }
+        for id in &removed { tx.execute("UPDATE track SET deleted=1 WHERE server_id=?1 AND id=?2",params![server_id,id])?; }
+        tx.execute("DELETE FROM local_cover_cache WHERE server_id=?1",[server_id])?;
+        tx.execute("DELETE FROM local_library_directory WHERE server_id=?1",[server_id])?;
+        tx.execute("DELETE FROM local_source_resource WHERE server_id=?1",[server_id])?;
         for folder in folders {
             tx.execute(
-                "INSERT INTO local_library_root (server_id,id,locator,name) VALUES (?1,?2,?3,?4)",
+                "INSERT INTO local_library_root (server_id,id,locator,name) VALUES (?1,?2,?3,?4) ON CONFLICT(server_id,id) DO UPDATE SET locator=excluded.locator,name=excluded.name",
                 params![server_id, folder.id, folder.path, folder.name],
             )?;
         }
@@ -98,7 +108,7 @@ pub(super) fn publish(
                     track.suffix, track.bit_rate, track.size, track.relative_path, track.root_id,
                     track.modified_ms, now, raw,
                 ])?;
-                if previous_revisions.get(&track.id).is_some_and(|revision| revision != &track.revision) {
+                if previous_revisions.get(&track.id).is_some_and(|revision| revision != &track.revision && !revision.split(':').nth(2).filter(|hash|hash.len()==64).is_some_and(|hash|track.revision.split(':').nth(2)==Some(hash))) {
                     tx.execute("UPDATE track SET content_hash=NULL WHERE server_id=?1 AND id=?2",params![server_id,track.id])?;
                 }
                 let directory = track.relative_path.rsplit_once('/').map_or("", |(parent, _)| parent);
@@ -114,6 +124,13 @@ pub(super) fn publish(
                 }
             }
         }
+        let registered: Vec<String> = tx.prepare("SELECT id FROM local_library_root WHERE server_id=?1")?
+            .query_map([server_id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+        for id in registered {
+            if !folders.iter().any(|folder| folder.id==id) {
+                tx.execute("DELETE FROM local_library_root WHERE server_id=?1 AND id=?2",params![server_id,id])?;
+            }
+        }
         // Keep the artist index and album metadata in sync with the physical
         // catalog. Upstream's independently fetched album/artist overlays are
         // never consulted on behalf of this source.
@@ -123,26 +140,22 @@ pub(super) fn publish(
                  AND (t.artist_id=a.id OR json_extract(t.raw_json,'$.albumArtistId')=a.id))",
             [server_id],
         )?;
-        tx.execute("DELETE FROM album WHERE server_id=?1", [server_id])?;
-        tx.execute(
-            "INSERT INTO album (server_id,id,name,artist,artist_id,song_count,duration_sec,year,
-                                genre,cover_art_id,synced_at)
-             SELECT server_id, album_id, MAX(album), MAX(COALESCE(album_artist,artist)),
-                    MAX(COALESCE(json_extract(raw_json,'$.albumArtistId'),artist_id)), COUNT(*),
-                    SUM(duration_sec), MAX(year), MAX(genre), album_id, MAX(synced_at)
-             FROM track WHERE server_id=?1 AND deleted=0 GROUP BY server_id,album_id",
-            [server_id],
-        )?;
-        crate::identity::mark_cluster_keys_dirty(&tx, [server_id])?;
-        let mut scopes=std::collections::HashSet::new();
-        {
-          let mut rows=tx.prepare("SELECT library_id,album_id FROM album_browse_projection WHERE server_id=?1")?;
-          for row in rows.query_map([server_id],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?)))? {
-            let (library,album)=row?;scopes.insert((server_id.to_owned(),library,album));
-          }
+        for album in albums {
+            tx.execute("DELETE FROM album AS a WHERE server_id=?1 AND id=?2 AND NOT EXISTS (
+                SELECT 1 FROM track t WHERE t.server_id=a.server_id AND t.album_id=a.id AND t.deleted=0)",params![server_id,album])?;
+            tx.execute(
+                "INSERT INTO album(server_id,id,name,artist,artist_id,song_count,duration_sec,year,genre,cover_art_id,synced_at)
+                 SELECT server_id,album_id,MAX(album),MAX(COALESCE(album_artist,artist)),
+                    MAX(COALESCE(json_extract(raw_json,'$.albumArtistId'),artist_id)),COUNT(*),SUM(duration_sec),MAX(year),MAX(genre),album_id,MAX(synced_at)
+                 FROM track WHERE server_id=?1 AND album_id=?2 AND deleted=0 GROUP BY server_id,album_id
+                 ON CONFLICT(server_id,id) DO UPDATE SET name=excluded.name,artist=excluded.artist,artist_id=excluded.artist_id,
+                    song_count=excluded.song_count,duration_sec=excluded.duration_sec,year=excluded.year,genre=excluded.genre,
+                    cover_art_id=excluded.cover_art_id,synced_at=excluded.synced_at",params![server_id,album])?;
         }
-        for item in tracks {scopes.insert((server_id.to_owned(),item.root_id.clone(),item.album_id.clone()));}
-        crate::browse_projection::refresh_album_scopes(&tx,scopes)?;
+        if !affected_ids.is_empty() {
+            crate::identity::mark_cluster_keys_dirty(&tx, [server_id])?;
+            crate::browse_projection::refresh_album_scopes(&tx,scopes)?;
+        }
         tx.execute(
             "INSERT INTO sync_state (server_id,library_scope,last_full_sync_at,server_track_count,
                 local_track_count,sync_phase)
@@ -151,7 +164,7 @@ pub(super) fn publish(
                  last_full_sync_at=excluded.last_full_sync_at,
                  server_track_count=excluded.server_track_count,
                  local_track_count=excluded.local_track_count,sync_phase='ready',last_error=NULL",
-            params![server_id, now, tracks.len() as i64],
+            params![server_id, now, present.len() as i64],
         )?;
         tx.commit()
     })

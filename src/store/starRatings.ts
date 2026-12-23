@@ -2,8 +2,7 @@ import { useAuthStore } from '@/store/authStore';
 
 /** Whether star ratings and rating controls are shown (Settings → Library → Ratings, #1779). */
 export function useShowStarRatings(): boolean {
-  return useAuthStore(s => s.showStarRatings
-    && !s.servers?.some(server => server.id === s.activeServerId && server.kind === 'local'));
+  return useAuthStore(s => s.showStarRatings);
 }
 
 /** A tracklist's columns without the rating column while ratings are hidden. */

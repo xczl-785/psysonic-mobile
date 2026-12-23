@@ -44,7 +44,8 @@ import { useAuthStore } from '@/store/authStore';
 import { useLibraryIndexStore } from '@/store/libraryIndexStore';
 import { useLocalPlaybackStore } from '@/store/localPlaybackStore';
 import { ownedOverrideValue } from '@/lib/util/ownedEntityKey';
-import { resolveServerIdForIndexKey } from '@/lib/server/serverLookup';
+import { resolveServerIdForIndexKey, findServerByIdOrIndexKey } from '@/lib/server/serverLookup';
+import { libraryScopeMostPlayed } from '@/lib/api/library/scopeReads';
 import { attachCarPlayCovers, type CarPlayCoverRefresh, type CarPlayCoverSource } from './carplayCovers';
 
 /** Symbol a row shows when it has no cover; each car maps it to its own image. */
@@ -206,6 +207,10 @@ async function feedAlbums(serverId: string, feed: AlbumFeed, size: number): Prom
   }
   const type = feed === 'recentlyPlayed' ? 'recent' : feed;
   const libraryIds = browseScopeLibraryIdsForServer(getLibraryBrowseScope().pairs, serverId);
+  if(feed==='frequent' && findServerByIdOrIndexKey(serverId)?.kind==='local') {
+    const result=await libraryScopeMostPlayed({scopes:[{serverId,libraryIds:[...(libraryIds ?? [])]}],limit:size,offset:0}).catch(()=>null);
+    return result?.albums.map(album=>({id:album.id,name:album.name,artist:album.artist,artistId:album.artistId ?? '',coverArt:album.coverArtId ?? album.id,playCount:album.playCount,year:album.year ?? undefined,songCount:0,duration:0,serverId})) ?? [];
+  }
   return getAlbumListForServer(serverId, type, size, 0, {}, 15000, libraryIds).catch(() => []);
 }
 

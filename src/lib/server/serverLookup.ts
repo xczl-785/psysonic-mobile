@@ -15,8 +15,11 @@ export function findServerInListByIdOrIndexKey(
   return servers.find(s => serverIndexKeyForProfile(s) === serverIdOrKey);
 }
 
-export function findServerByIdOrIndexKey(serverIdOrKey: string): ServerProfile | undefined {
-  return findServerInListByIdOrIndexKey(useAuthStore.getState().servers, serverIdOrKey);
+export function findServerByIdOrIndexKey(serverIdOrKey?: string): ServerProfile | undefined {
+  const auth = useAuthStore.getState();
+  return serverIdOrKey === undefined
+    ? auth.getActiveServer()
+    : findServerInListByIdOrIndexKey(auth.servers, serverIdOrKey);
 }
 
 export function resolveServerIdForIndexKey(serverIdOrKey: string): string {

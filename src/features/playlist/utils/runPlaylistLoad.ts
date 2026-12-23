@@ -1,5 +1,6 @@
 import type React from 'react';
 import { getPlaylist, getPlaylistForServer } from '@/lib/api/subsonicPlaylists';
+import { localPlaylistServer } from '@/lib/api/localPlaylists';
 import { filterSongsToServerLibrary } from '@/lib/api/subsonicLibrary';
 import type { SubsonicPlaylist, SubsonicSong } from '@/lib/api/subsonicTypes';
 import { useAuthStore } from '@/store/authStore';
@@ -106,7 +107,8 @@ export async function runPlaylistLoad(deps: RunPlaylistLoadDeps): Promise<void> 
     const navidromeMetadataExpected = Boolean(
       server && isNavidromeServer(auth.subsonicServerIdentityByServer?.[server.id]),
     );
-    if (isOfflineBrowseActive() && serverId) {
+    const local = localPlaylistServer(serverId);
+    if (!local && isOfflineBrowseActive() && serverId) {
       const loaded = await resolvePlaylist(serverId, id);
       if (loaded) {
         applyLoadedPlaylist(
@@ -124,7 +126,7 @@ export async function runPlaylistLoad(deps: RunPlaylistLoadDeps): Promise<void> 
     const { playlist, songs } = serverId
       ? await getPlaylistForServer(serverId, id)
       : await getPlaylist(id);
-    const filteredSongs = serverId ? await filterSongsToServerLibrary(songs, serverId) : songs;
+    const filteredSongs = serverId && !local ? await filterSongsToServerLibrary(songs, serverId) : songs;
     applyLoadedPlaylist(
       deps,
       { ...playlist, serverId: serverId || undefined },

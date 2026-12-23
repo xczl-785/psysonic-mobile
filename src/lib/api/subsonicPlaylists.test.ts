@@ -1,6 +1,10 @@
+import { invoke } from '@tauri-apps/api/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   PLAYLIST_SONG_ID_GET_BATCH,
+  createPlaylist,
+  deletePlaylist,
+  updatePlaylistMeta,
   addSongsToPlaylist,
   chunkIndicesForSubsonicGet,
   chunkRemovalIndicesForSubsonicGet,
@@ -38,9 +42,12 @@ vi.mock('@/lib/network/subsonicNetworkGuard', () => ({
   shouldAttemptSubsonicForServer: () => true,
 }));
 
+vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
+
 describe('subsonicPlaylists batching', () => {
   beforeEach(() => {
     resetAuthStore();
+    vi.mocked(invoke).mockReset();
     apiMock.mockReset();
     apiForServerMock.mockReset();
     ndListPlaylistsMock.mockReset();
@@ -233,5 +240,44 @@ describe('subsonicPlaylists batching', () => {
     expect(endpoints.filter(e => e === 'updatePlaylist.view').length).toBeGreaterThan(0);
     expect(endpoints.filter(e => e === 'createPlaylist.view')).toHaveLength(0);
     expect(calls.some(call => call[1]?.songIdToAdd)).toBe(true);
+  });
+});
+
+describe('local source playlist API', () => {
+  it('routes list, detail and every mutation to native authority rather than Subsonic', async () => {
+    apiMock.mockClear();
+    apiForServerMock.mockClear();
+    ndListPlaylistsMock.mockClear();
+    const server = 'local-10000000-0000-0000-0000-000000000000';
+    useAuthStore.setState({ activeServerId: server, servers: [
+      { id: server, kind: 'local', name: 'Local', url: '', username: '', password: '' },
+    ] });
+    const row = { id: 'pl', songCount: 1, name: 'Local Playlist' };
+    vi.mocked(invoke).mockImplementation(async command => {
+      if (command === 'local_playlists_list') return [row];
+      if (command === 'local_playlist_get') return { playlist: row, songs: [{ id: 't1', artist: null }] };
+      return row;
+    });
+    await expect(getPlaylistsForServer(server)).resolves.toMatchObject([{ ...row, serverId: server }]);
+    await expect(getPlaylistForServer(server, 'pl')).resolves.toMatchObject({ songs: [{ id: 't1', serverId: server, artist: '' }] });
+    await expect(createPlaylist('Local Playlist', ['t1'])).resolves.toMatchObject({ ...row, serverId: server });
+    await addSongsToPlaylist('pl', ['t2'], server);
+    await removePlaylistSongsAtIndices('pl', [0], server);
+    await updatePlaylist('pl', ['t2', 't1'], 2, server);
+    await updatePlaylistMeta('pl', 'Renamed', '', false, server);
+    await deletePlaylist('pl', server);
+    expect(vi.mocked(invoke).mock.calls.slice(-6).map(([, args]) => args)).toEqual(
+      [
+        { type: 'create', name: 'Local Playlist', songIds: ['t1'] },
+        { type: 'append', id: 'pl', songIds: ['t2'] },
+        { type: 'remove', id: 'pl', indices: [0] },
+        { type: 'replace', id: 'pl', songIds: ['t2', 't1'] },
+        { type: 'rename', id: 'pl', name: 'Renamed', comment: '' },
+        { type: 'delete', id: 'pl' },
+      ].map(mutation => ({ serverKey: server, mutation })),
+    );
+    expect(apiMock).not.toHaveBeenCalled();
+    expect(apiForServerMock).not.toHaveBeenCalled();
+    expect(ndListPlaylistsMock).not.toHaveBeenCalled();
   });
 });

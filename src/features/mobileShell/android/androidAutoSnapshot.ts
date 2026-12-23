@@ -1,3 +1,4 @@
+import { carAlbumCoverKey } from '@/features/mobileShell/car/carCoverIdentity';
 import { isLocalSourceKey } from '@/lib/server/serverBaseUrl';
 /**
  * ⚠️ Android territory. What Android Auto can show and play while Psysonic is closed.
@@ -114,10 +115,10 @@ function snapshotTrack(track: Track, covers: Map<string, string>, serverKey?: st
   const local = isLocalSourceKey(sid) || isLocalSourceKey(track.serverId ?? '');
   const url = local ? "" : (track.directStreamUrl ?? resolvePlaybackUrl(track.id,sid));
   return {
-    track: slimTrack(track),
+    track: { ...slimTrack(track), serverId: sid },
     url,
     stream: local ? '' : url.startsWith('psysonic-local://') ? buildStreamUrlForServer(sid, track.id) : url,
-    cover: covers.get(track.albumId) ?? '',
+    cover: covers.get(carAlbumCoverKey(sid,track.albumId)) ?? '',
   };
 }
 
@@ -127,7 +128,7 @@ function coversFromLists(lists: Record<string, CarListPayload>): Map<string, str
   for (const list of Object.values(lists)) {
     for (const section of list.sections) {
       for (const row of section.items) {
-        if (row.image && kindOf(row.node) === 'album') covers.set(partsOf(row.node)[1] ?? '', row.image);
+        if (row.image && kindOf(row.node) === 'album') { const [owner,id]=partsOf(row.node); if(owner && id) covers.set(carAlbumCoverKey(owner,id),row.image); }
       }
     }
   }
@@ -227,6 +228,7 @@ export async function buildCarResume(): Promise<CarResume | null> {
   const refs = queueItems.slice(queueIndex, queueIndex + RESUME_TRACKS);
   if (refs.some(ref=>isLocalSourceKey(ref.serverId ?? ""))) return null;
   const tracks = refs.map(ref => ({ ref, track: resolveQueueTrack(ref) }));
+  if(tracks.some(({track})=>isLocalSourceKey(track.serverId ?? ""))) return null;
   const covers = await carAlbumCoverPaths(tracks.map(({ ref, track }) => ({
     albumId: track.albumId,
     coverArt: track.coverArt,

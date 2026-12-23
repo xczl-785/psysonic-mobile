@@ -1,3 +1,4 @@
+import { carAlbumCoverKey } from './carCoverIdentity';
 import { coverCacheEnsureBatch, coverCachePeekBatch } from '@/lib/api/coverCache';
 import {
   albumCoverRef,
@@ -35,7 +36,7 @@ const REMEMBERED_COVERS_MAX = 2000;
 const rememberedCovers = new Map<string, string>();
 
 function coverKey(cover: CarPlayCoverSource): string {
-  return [cover.kind, cover.serverId, cover.id, cover.coverArt ?? ''].join('|');
+  return JSON.stringify([cover.kind, carAlbumCoverKey(cover.serverId,cover.id), cover.coverArt ?? '']);
 }
 
 function rememberCover(cover: CarPlayCoverSource, image: string): void {
@@ -120,15 +121,16 @@ export interface CarAlbumCoverSource {
 const RESUME_COVER_ALBUMS = 40;
 
 /**
- * Cover files on disk for the albums of a queue, by album id, downloading the missing ones
+ * Cover files on disk for the albums of a queue, by source and album id, downloading the missing ones
  * first: the car player shows them when it resumes this queue with the app closed, where it
  * cannot fetch anything itself (remote cover URLs carry the server login).
  */
 export async function carAlbumCoverPaths(albums: CarAlbumCoverSource[]): Promise<Map<string, string>> {
   const seen = new Set<string>();
   const unique = albums.filter(album => {
-    if (!album.albumId || seen.has(album.albumId)) return false;
-    seen.add(album.albumId);
+    const key=carAlbumCoverKey(album.serverId,album.albumId);
+    if (!album.albumId || seen.has(key)) return false;
+    seen.add(key);
     return true;
   }).slice(0, RESUME_COVER_ALBUMS);
   const rows = (await Promise.all(unique.map((album, index) =>
@@ -144,7 +146,7 @@ export async function carAlbumCoverPaths(albums: CarAlbumCoverSource[]): Promise
     for (const [row, image] of await peekImages(chunk)) found.set(row, image);
   }
   const paths = new Map<string, string>();
-  for (const [row, image] of found) paths.set(unique[row.row].albumId, image);
+  for (const [row, image] of found) paths.set(carAlbumCoverKey(unique[row.row].serverId,unique[row.row].albumId), image);
   return paths;
 }
 

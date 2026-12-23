@@ -11,10 +11,10 @@ vi.mock('@/lib/api/coverCache', () => ({
 }));
 vi.mock('@/cover', () => ({
   albumCoverRef: (_albumId: string, coverArt: string) => ({ fetchCoverArtId: `pl-${coverArt}` }),
-  coverServerScopeForServerId: () => ({ kind: 'active' }),
+  coverServerScopeForServerId: (serverId:string) => ({ kind: 'active', serverId }),
   coverStorageKeyFromRef: (ref: { fetchCoverArtId: string }, tier: number) => `${ref.fetchCoverArtId}:${tier}`,
-  resolveAlbumCoverRefsFromLibrary: async (albums: Array<{ id: string }>) =>
-    albums.map(album => ({ fetchCoverArtId: `al-${album.id}` })),
+  resolveAlbumCoverRefsFromLibrary: async (albums: Array<{ id: string }>, scope:{serverId:string}) =>
+    albums.map(album => ({ fetchCoverArtId: scope.serverId==='srv' ? `al-${album.id}` : `al-${scope.serverId}-${album.id}` })),
   resolveArtistCoverRefsFromLibrary: async (artists: Array<{ id: string }>) =>
     artists.map(artist => ({ fetchCoverArtId: `ar-${artist.id}` })),
 }));
@@ -38,7 +38,7 @@ describe('carAlbumCoverPaths', () => {
       { albumId: 'b', serverId: 'srv' },
       { albumId: '', serverId: 'srv' },
     ]);
-    expect([...paths]).toEqual([['a', '/covers/a/256.webp'], ['b', '/covers/b/256.webp']]);
+    expect([...paths]).toEqual([[JSON.stringify(['srv','a']), '/covers/a/256.webp'], [JSON.stringify(['srv','b']), '/covers/b/256.webp']]);
     expect(covers.ensure).toHaveBeenCalledTimes(1);
     expect(covers.ensure).toHaveBeenCalledWith([{ fetchCoverArtId: 'al-b' }], 256);
   });
@@ -154,4 +154,11 @@ describe('attachCarPlayCovers', () => {
     expect(await attachCarPlayCovers(next)).toBeNull();
     expect(next[0].items[0].image).toBe('/covers/a/256.webp');
   });
+});
+
+it('does not merge identical album IDs across two sources when caching car covers',async()=>{
+  covers.peek.mockReset();
+  covers.peek.mockResolvedValue({'al-a:256':'/covers/source1.jpg','al-other-a:256':'/covers/source2.jpg'});
+  const paths=await carAlbumCoverPaths([{albumId:'a',serverId:'srv'},{albumId:'a',serverId:'other'}]);
+  expect([...paths]).toEqual([[JSON.stringify(['srv','a']),'/covers/source1.jpg'],[JSON.stringify(['other','a']),'/covers/source2.jpg']]);
 });

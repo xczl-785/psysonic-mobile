@@ -1,0 +1,30 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import { useAuthStore } from '@/store/authStore';
+import { useLocalSourceScans, startLocalSourceForegroundRefresh } from './localSourceSession';
+const invoke = vi.hoisted(()=>vi.fn());
+vi.mock('@tauri-apps/api/core',async original=>({...(await original<typeof import('@tauri-apps/api/core')>()),invoke}));
+const bump = vi.hoisted(()=>vi.fn());
+vi.mock('./offlineLocalLibrarySyncRevision',()=>({bumpLibrarySyncRevision:bump}));
+beforeEach(()=>{
+  invoke.mockReset();bump.mockClear();
+  useLocalSourceScans.setState({},true);
+  useAuthStore.setState({servers:[],activeServerId:null});
+});
+it('scans native roots at startup and on foreground only; unchanged refresh does not churn index', async()=>{
+  const key=useAuthStore.getState().addServer({kind:'local',name:'Music',url:'',username:'',password:'',localRoots:['grant']});
+  useAuthStore.getState().addServer({name:'Remote',url:'https://example.test',username:'user',password:'pw'});
+  invoke.mockResolvedValue({folders:[{id:'root',name:'Music',path:'grant'}],trackCount:3,skippedCount:0,changed:false});
+  vi.spyOn(document,'visibilityState','get').mockReturnValue('visible');
+  const stop=startLocalSourceForegroundRefresh();
+  await vi.waitFor(()=>expect(useLocalSourceScans.getState()[key]?.phase).toBe('ready'));
+  expect(invoke).toHaveBeenCalledWith('local_library_refresh',{serverKey:key,roots:['grant'],automatic:true});
+  expect(bump).not.toHaveBeenCalled();
+  vi.spyOn(document,'visibilityState','get').mockReturnValue('hidden');
+  document.dispatchEvent(new Event('visibilitychange'));
+  expect(invoke).toHaveBeenCalledTimes(1);
+  vi.spyOn(document,'visibilityState','get').mockReturnValue('visible');
+  document.dispatchEvent(new Event('visibilitychange'));
+  await vi.waitFor(()=>expect(invoke).toHaveBeenCalledTimes(2));
+  stop();
+  vi.restoreAllMocks();
+});

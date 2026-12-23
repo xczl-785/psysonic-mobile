@@ -102,7 +102,8 @@ export function useFavoritesData(): FavoritesDataResult {
           servers,
           activeServerId,
           libraryBrowseServerIds,
-        }, unavailableServerIds);
+        }, unavailableServerIds).filter(id => !servers.some(server => server.id === id && server.kind === 'local'));
+        if (serverIds.length === 0) return;
         const result = await favoritesBrowseTimed('radio_stations', () => (
           getInternetRadioStationsForServersSettled(serverIds)
         ), {
@@ -152,6 +153,7 @@ export function useFavoritesData(): FavoritesDataResult {
         serverCount: servers.length,
       });
 
+      const localIds = scopeServerIds.filter(id => servers.some(server => server.id === id && server.kind === 'local'));
       if (favoritesOfflineEnabled) {
         try {
           applyStarred(await favoritesBrowseTimed(
@@ -181,6 +183,9 @@ export function useFavoritesData(): FavoritesDataResult {
           if (starredResult.status === 'fulfilled') {
             applyStarred(starredResult.value);
           }
+        }
+        if (localIds.length > 0 && !(connStatus === 'connected' && isActiveServerReachable())) {
+          applyStarred(await loadStarredFromAllLibraryIndexes(false, localIds));
         }
         if (!cancelled) setLoading(false);
       }

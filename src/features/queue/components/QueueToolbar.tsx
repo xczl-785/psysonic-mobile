@@ -85,7 +85,7 @@ export function QueueToolbar({
   return (
     <div className="queue-toolbar">
       {toolbarButtons.map((btn) => {
-        if (!btn.visible || (native && (btn.id === 'playlist' || btn.id === 'share' || btn.id === 'infinite'))) return null;
+        if (!btn.visible || (native && (btn.id === 'share' || btn.id === 'infinite'))) return null;
 
         switch (btn.id as QueueToolbarButtonId) {
           case 'shuffle':

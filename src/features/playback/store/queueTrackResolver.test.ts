@@ -76,6 +76,19 @@ describe('queueTrackResolver', () => {
     expect(getCachedTrack(ref('t9'))?.title).toBe('Net Song');
   });
 
+  it('never falls through to Subsonic for an unresolved local owner with the same raw id as a remote item', async () => {
+    notReady();
+    const local = { trackId: 'shared', serverId: 'local-aaaaaaaa-bbbb-4444-8ccc-dddddddddddd' };
+    const remote = { trackId: 'shared', serverId: 'remote' };
+    const spy = vi.spyOn(subsonic, 'getSongForServer').mockResolvedValue({
+      id: 'shared', title: 'Remote song', album: 'A', duration: 1,
+    } as never);
+    await resolveBatch([local, remote]);
+    expect(spy.mock.calls).toEqual([['remote', 'shared']]);
+    expect(getCachedTrack(local)).toBeUndefined();
+    expect(getCachedTrack(remote)?.title).toBe('Remote song');
+  });
+
   it('keeps the queued id when the server answers under another id (proxy download)', async () => {
     notReady();
     vi.spyOn(subsonic, 'getSongForServer').mockResolvedValue({

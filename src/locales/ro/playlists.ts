@@ -1,4 +1,11 @@
 export const playlists = {
+  importM3u: 'Importă M3U',
+  importM3uResult: '{{count}} piese importate; {{skipped}} fără potrivire omise.',
+  importM3uError: 'Lista nu a putut fi importată.',
+  exportM3u: 'Exportă M3U',
+  exportM3uSuccess: 'Listă exportată.',
+  exportM3uError: 'Exportul a eșuat. Alege un nume nou de fișier M3U.',
+
   sortTooltip: 'Sortează piesele',
   sortDefaultServerOrder: 'ID',
   reorderHint: 'Reordonarea prin tragere funcționează doar cu sortarea „{{order}}” și fără filtru.',

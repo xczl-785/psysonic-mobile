@@ -14,3 +14,7 @@
 数据/控制：UI routes → shared store/actions → library/analysis/audio IPC → Rust crates；系统媒体操作 native↔bridge↔store。Android Auto 冷启动 ExoPlayer 与 Rust 前台播放器之间还有 snapshot/handover；不能假定两路路径等同。相关代码锚点：`PsysonicCarPlayer.kt`、`androidAutoSnapshot.ts`。详见[播放](../../capabilities/playback-session.md)、[系统媒体](../../capabilities/mobile-media-integrations.md)、[存储](../../capabilities/mobile-storage.md)。
 
 同步策略：上游 mobile main 继续承接 desktop upstream；personal 仅接受经验证的个人补丁。已有 `MOBILE.md` 注册表解释移动差异，合并时逐一复核共享文件交集、touch twin、i18n 与生成 IPC。个人 desktop 不是 mobile main 的替代上游；先选择性移植，再处理同步冲突。
+
+## 本地来源扫描与资产共享通道
+
+手机壳启动/回前台和设置页手动刷新均经 `localSourceSession` 请求 Rust `local_library_refresh`；同一来源的较新的请求使前次 token 失效。扫描者在读目录、读文件及发布前检查 token，Rust 单线程发布门保证旧扫描永不覆盖较新的已发布快照。失权/读取失败不发布删除，也不删除派生分析。手动选择是唯一保存根目录集合的入口，后台结果只有代际仍匹配才更新所见投影。来源撤下取消其未完成扫描。收藏/评分与歌单由 source-scoped SQLite 写入，与扫描事务共用 LibraryStore；track ID 保留时会员、计数、评分保持。队列引用的 owner key 是播放、预载及媒体快照的归属，不跟随当前浏览页切换。详见能力 LIB-03/PL-01/STAT-03/PLAY-03。

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useAuthStore } from '@/store/authStore';
 import { makeTrack } from '@/test/helpers/factories';
 
 const scrobbleSong = vi.hoisted(() => vi.fn(async () => null as unknown));
@@ -28,6 +29,20 @@ beforeEach(() => {
 });
 
 describe('submitTrackScrobble', () => {
+  it('never sends an imported local play to Subsonic or a connected service', () => {
+    const previous = useAuthStore.getState().servers;
+    useAuthStore.setState({ servers: [{
+      id: 'local', name: 'Local Music', kind: 'local', url: '', username: '', password: '', localRoots: [],
+    }] });
+    try {
+      submitTrackScrobble(makeTrack({ id: 'same-id', serverId: 'local' }), 'local', 1234);
+      expect(scrobbleSong).not.toHaveBeenCalled();
+      expect(dispatchScrobble).not.toHaveBeenCalled();
+    } finally {
+      useAuthStore.setState({ servers: previous });
+    }
+  });
+
   it('sends the play to the owning server and Music Network', () => {
     const track = makeTrack({ id: 't1', title: 'Song', artist: 'A', album: 'B', duration: 200, serverId: 'srv-a' });
     submitTrackScrobble(track, 'srv-queue', 1234);

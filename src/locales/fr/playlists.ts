@@ -1,4 +1,11 @@
 export const playlists = {
+  importM3u: 'Importer M3U',
+  importM3uResult: '{{count}} titres importés ; {{skipped}} sans correspondance ignorés.',
+  importM3uError: 'Impossible d’importer la liste.',
+  exportM3u: 'Exporter M3U',
+  exportM3uSuccess: 'Liste exportée.',
+  exportM3uError: 'Export impossible. Choisissez un nouveau nom de fichier M3U.',
+
   sortTooltip: 'Trier les titres',
   sortDefaultServerOrder: 'ID',
   reorderHint: 'Le réordonnancement par glisser-déposer ne fonctionne qu’avec le tri « {{order}} » et sans filtre.',

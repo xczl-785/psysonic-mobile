@@ -5,7 +5,7 @@
 - **id**: `playback-session`
 - **name**: 播放会话、队列与媒体控制
 
-责任：播放器会话、队列、恢复。当前事实基线为 `99acd000`（见[索引](README.md)）。
+责任：播放器会话、队列、恢复。初始事实基线为 `99acd000`，现行规则已按本分支实现修订（见[索引](README.md)）。
 
 ## Current Rules
 
@@ -31,16 +31,13 @@ psysonic-local:// 解码成磁盘文件路径，用于离线及热缓存；原�
 
 ### PLAY-03: 恢复与报告
 
-远端保留启动服务器队列拉取、欠交播放补送、无限队列续填；原生本地源不向服务器推拉队列；触控播放器不另建一份队列状态。
+远端保留启动服务器队列拉取、欠交播放补送、无限队列续填；原生本地源不向服务器推拉队列；混合队列按每条曲目的 owner key 解析接口、封面、歌词、预载与分析，切换活动来源不改变现有队列所有权。触控播放器不另建一份队列状态。
 
 **Evidence**:
 - 实现或配置：`src/app/hooks/useIdlePlayQueuePull.ts`
 - 实现或配置：`src/features/mobileShell/utils/owedPlaysOnReturn.ts`
-- 实现或配置：`src/features/mobileShell/utils/infiniteQueueWatch.ts`
-- 实现或配置：`src/features/playback/store/playerStore.ts`
-
-**Wave 1 Evidence**：
-- `src-tauri/crates/psysonic-audio/src/native_local_input.rs`、`src-tauri/crates/psysonic-audio/src/commands.rs`、`src/lib/media/nativeLocalSource.ts`。
+- 实现：`src/features/playback/store/queueTrackResolver.ts`
+- 实现：`src/features/playback/utils/playback/resolvePlaybackUrl.ts`
 
 ## 核验边界
 

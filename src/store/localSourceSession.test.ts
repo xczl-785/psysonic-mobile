@@ -49,3 +49,16 @@ describe('native source session', () => {
     expect(invoke.mock.calls.every(([command]) => command === 'local_library_refresh')).toBe(true);
   });
 });
+
+it('manual roots supersede an in-flight automatic scan without stale configuration', async () => {
+  const auth = useAuthStore.getState();
+  const serverKey = auth.addServer({kind:'local',name:'Local',url:'',username:'',password:'',localRoots:['old']});
+  let complete!: (value: unknown) => void;
+  invoke.mockImplementationOnce(() => new Promise(resolve => { complete=resolve; }));
+  const pending = refreshLocalSource(serverKey, undefined, true);
+  invoke.mockResolvedValueOnce({folders:[{id:'new',name:'New',path:'new'}],trackCount:1,skippedCount:0});
+  expect(await refreshLocalSource(serverKey,['new'])).toBe(true);
+  complete({folders:[{id:'old',name:'Old',path:'old'}],trackCount:2,skippedCount:0});
+  expect(await pending).toBe(false);
+  expect(useAuthStore.getState().servers.find(server=>server.id===serverKey)?.localRoots).toEqual(['new']);
+});
